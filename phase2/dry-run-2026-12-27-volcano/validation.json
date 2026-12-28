@@ -1,0 +1,8 @@
+{
+  "errors": [],
+  "warnings": [],
+  "downgraded": [],
+  "dropped": [
+    "Rcd40d610: suspect dropped (suspect evidence must be a GitHub URL)"
+  ]
+}

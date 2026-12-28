@@ -35,7 +35,7 @@ python -m npu_ci_bot.cli publish ... --no-publish
 
 ## Model note
 
-User asked to test with **DeepSeek-V4.1-Flash (火山AI网关)** using their local OpenCode config. The local OpenCode currently exposes `opencode/deepseek-v4.1-flash-free` and `deepseek/deepseek-flash`; both runs hung during this session (no output within several minutes; processes stopped). The published issue therefore uses the existing **`deepseek/deepseek-v4-pro`** notes; when the user provides the Volcano/Ark provider config/API key, rerun `draft`/`publish` with that model (e.g. `--model <provider>/<model-id>`) and PATCH issue #1 / refresh export.
+**Updated:** the user's WSL OpenCode config (`~/.config/opencode/opencode.jsonc`) defines provider `火山AI网关` with model `dashscope/deepseek-v4.1-flash` (DeepSeek-V4.1-Flash). The Windows config did not have it; first issue used `deepseek/deepseek-v4-pro`; after finding the WSL config, the notes were regenerated with **`火山AI网关/dashscope/deepseek-v4.1-flash`** and issue #1 / export updated. API keys/baseURL are never copied into repo files or logs; only the model name is recorded. Re-run with the same model on future reports (or set `--model` to another Volcano model).
 
 ## Guard / tests
 
