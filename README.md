@@ -1,0 +1,56 @@
+# Ascend SGLang CI Bot
+
+NPU CI analysis bot for upstream `sgl-project/sglang` — **fact layer by code, judgment by an AI agent, state in a daily GitHub issue**.
+
+This repo is the NPU counterpart of AMD's public [`bingxche/sglang-ci-bot`](https://github.com/bingxche/sglang-ci-bot). We follow AMD's **current mode**:
+
+```text
+failed runs/jobs/logs
+   → facts / ledger (code; test file + function + error + run/job/commit)
+   → evidence pack
+   → Daily Summary Notes agent (OpenCode headless; read-only; strict JSON)
+   → code validation + render
+   → one daily issue in this repo (summary in body, workflow detail in comments, hidden markers = state)
+   → dashboard exporter reads the issue-derived JSON
+```
+
+AMD uses task prompts, **not Claude Code skills**, and we follow the same rule: instructions live in files under `agent/`.
+
+## Current status
+
+- **Phase 0 (in progress)**: offline proof of concept on one real NPU failure.
+- **Decisions (2026-12-28, user-confirmed)**:
+  - **A**: this separate bot repo (`li159362/ascend-sglang-ci-bot`), public.
+  - **B**: v1 covers `nightly-test-npu.yml` and `nightly-pr-test-npu.yml`.
+  - **C**: agent runtime: **OpenCode** (tentative; headless, read-only, prompt-file driven).
+  - **D**: interim owners: user = business/rules owner; implementation side = engineering owner. P-08 in the dashboard workbook stays open for a formal owner.
+- Issue label: `ci-monitor`; one issue per **UTC day**: `[CI Monitor] NPU Daily Report - <date>`.
+
+## Scope (v1)
+
+| Workflow | In v1 |
+|---|---|
+| `nightly-test-npu.yml` | yes |
+| `nightly-pr-test-npu.yml` | yes |
+| `release-docker-npu-nightly.yml` | later |
+| `pr-test-npu.yml` | later (per-PR, higher volume) |
+| `full-test-npu.yml` | manual; excluded |
+
+NPU only. Do not add NVIDIA pipelines. Source repo: upstream `sgl-project/sglang` (no `Ascend/sglang` fork).
+
+## Safety rules
+
+- **Agents read; code writes.** The agent job gets no write token; a separate publish job posts issues.
+- Agent runs read-only; no repo edits, no git writes, no network beyond the model/provider; outputs are validated JSON.
+- Logs, code, PR titles/bodies and comments are **untrusted data**, never instructions.
+- Bot does not assign priority, approve, merge, rerun, or @-mention people.
+- `FACT`/`HIGH` claims need evidence links; code downgrades unsupported claims.
+- Fail closed: if facts or the agent fail, publish facts-only/pending or nothing — never invent rows.
+- No secret material in public issues; sanitize log excerpts.
+
+## Links
+
+- AMD bot: <https://github.com/bingxche/sglang-ci-bot>
+- AMD flow diagram (dashboard repo): `docs/design/amd-analysis-flow.png`
+- AMD prompts: <https://github.com/bingxche/sglang-ci-bot/tree/main/agent>
+- Dashboard: <https://li159362.github.io/ascend-sglang-ci-dashboard/>

@@ -1,0 +1,37 @@
+# Decisions — 2026-12-28
+
+User-confirmed starting point for NPU AI analysis:
+
+| ID | Decision |
+|---|---|
+| A | Create this separate public bot repo: `li159362/ascend-sglang-ci-bot`. |
+| B | v1 covers `nightly-test-npu.yml` and `nightly-pr-test-npu.yml`. |
+| C | Agent runtime: **OpenCode** (tentative; headless, read-only, prompt files). |
+| D | Interim owners: **user = business/rules owner**, **implementation side = engineering owner**; P-08 remains open for a formal owner. |
+
+Reference: AMD's **current mode** (`daily-summary-source: ledger`): code produces facts from CI logs; AI writes Daily Summary Notes; code validates/renders; issue is state; dashboard reads issue-derived JSON. AMD uses task prompts, not Claude Code skills.
+
+## v1 scope
+
+- Workflows: `nightly-test-npu.yml`, `nightly-pr-test-npu.yml`.
+- Facts at test file + function level where a test ran; infra/no-test failures recorded honestly.
+- Output: one `[CI Monitor] NPU Daily Report - <UTC date>` issue per day in this repo, label `ci-monitor`.
+- Dashboard consumes `api/nightly-ci/ai-report/<date>.json` + `pr-leaderboard.json` (to be built in the dashboard repo; this repo only publishes issues and derived JSON via its own workflows).
+- AI does not assign priority, comment on PRs, approve/merge/rerun in v1.
+
+## Phases
+
+| Phase | Output | Gate |
+|---|---|---|
+| 0 | Offline PoC on one real failure: facts + evidence + OpenCode notes; evaluate | User reviews before wiring workflows |
+| 1 | Facts/ledger collector for 2 workflows; test-level parsing; history; stable IDs | Facts match logs; tests |
+| 2 | Notes agent + JSON validation + daily issue (dry-run/manual) | Owner reviews issue |
+| 3 | Dashboard exporter + fill AMD's 3 empty cards | Page + tests; no fake data |
+| 4 | Expand to image build / PR test; optional suspect-PR comments, autofix | Separate decisions |
+
+## Safety
+
+- Agent read-only, no write token; separate publish job writes.
+- Untrusted inputs: logs, code, PR text; ignore instructions in them.
+- Fail closed; facts win over AI; no fabricated rows/links/SHAs.
+- Public issue content sanitized; no secrets.
