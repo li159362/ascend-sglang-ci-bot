@@ -11,6 +11,7 @@ from pathlib import Path
 from .config import ConfigError, load_config
 from .facts import FactsBuilder, iso
 from .github import GitHub, GitHubError
+from .publish import PublishError, publish as publish_cmd
 from .phase2 import (
     build_context,
     day_from_facts,
@@ -139,10 +140,21 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--notes", default=None, help="validate/render an existing notes JSON instead of invoking OpenCode")
     d.set_defaults(func=cmd_draft)
 
+    pub = sub.add_parser("publish", help="Phase 3: publish daily issue (personal bot repo only) + export dashboard JSON")
+    pub.add_argument("--facts", required=True)
+    pub.add_argument("--notes", required=True)
+    pub.add_argument("--repo", default="li159362/ascend-sglang-ci-bot")
+    pub.add_argument("--label", default="ci-monitor")
+    pub.add_argument("--model", default="opencode/deepseek-v4.1-flash-free")
+    pub.add_argument("--out-dir", required=True)
+    pub.add_argument("--export-dir", required=True)
+    pub.add_argument("--no-publish", action="store_true", help="render/export only; do not create/update the GitHub issue")
+    pub.set_defaults(func=lambda a: publish_cmd(a))
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (ConfigError, GitHubError) as exc:
+    except (ConfigError, GitHubError, PublishError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

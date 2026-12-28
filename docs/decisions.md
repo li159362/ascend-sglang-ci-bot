@@ -44,3 +44,7 @@ Reference: AMD's **current mode** (`daily-summary-source: ledger`): code produce
 ## Status update — Phase 2 (2026-12-28)
 
 - **Phase 2 dry-run complete**: facts -> `.ci-context` -> OpenCode `deepseek/deepseek-v4-pro` -> code validation -> local `issue.md`; run 52134850847, 4 problems, validation errors=0/dropped=0; prompt placeholder-key bug fixed; no issue posted, no rerun/dispatch, no pipeline changes; artifacts in `phase2/dry-run-2026-12-27/`; tests 16 passed.
+
+## Status update — Phase 3 (2026-12-28)
+
+- **Phase 3 publish/export complete**: issued #1 in li159362/ascend-sglang-ci-bot ([CI Monitor] NPU Daily Report - 2026-12-27, label ci-monitor); exported i-report-2026-12-27.json + index.json; personal-repo guard (refuses sgl-project/*); no auto-rerun/dispatch/PR comments; no sglang writes; tests 19 passed. Model note: local DeepSeek-V4.1-Flash free/Volcano not configured; issue uses deepseek-v4-pro notes; rerun when user config arrives.
