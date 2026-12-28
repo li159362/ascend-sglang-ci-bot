@@ -18,6 +18,7 @@ Reference: AMD's **current mode** (`daily-summary-source: ledger`): code produce
 - Output: one `[CI Monitor] NPU Daily Report - <UTC date>` issue per day in this repo, label `ci-monitor`.
 - Dashboard consumes `api/nightly-ci/ai-report/<date>.json` + `pr-leaderboard.json` (to be built in the dashboard repo; this repo only publishes issues and derived JSON via its own workflows).
 - AI does not assign priority, comment on PRs, approve/merge/rerun in v1.
+- **No auto-rerun / workflow dispatch / GitHub rerun API in v1.** Pure network/infra failures are only reported as facts and triage suggestions; analyzer is read-only; NPU pipeline execution is untouched.
 
 ## Phases
 

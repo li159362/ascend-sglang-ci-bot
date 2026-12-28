@@ -1,0 +1,40 @@
+{
+  "day": {
+    "status": "YELLOW",
+    "since_last": [],
+    "new": "first observed failure of nightly-test-8-npu-a3 on scheduled main",
+    "better": "",
+    "more": [],
+    "ask": [
+      "rerun nightly-test-8-npu-a3 on main to check whether GSM8K accuracy recovers above 0.86",
+      "inspect the 101-commit range between 5e7e60ed1a and 699b344fc7 for MoE/EPLB/quantization changes that could shift Qwen3-30B-A3B-w8a8 accuracy"
+    ],
+    "workflows": {
+      "nightly-test-npu.yml": "nightly-test-8-npu-a3 failed on Qwen3-30B-A3B GSM8K accuracy (0.85 then 0.82, threshold 0.86)"
+    }
+  },
+  "problems": {
+    "P1": {
+      "title": "Qwen3-30B-A3B GSM8K accuracy below 0.86 in nightly-test-8-npu-a3",
+      "status": "first failure in observed history; accuracy 0.85 then 0.82 on retry",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "The failing test file is unchanged between the last pass and first fail, and no commit in the 101-commit range directly names the test or Qwen3-30B-A3B-w8a8 accuracy; the two scores (0.85, 0.82) are consistent with flaky accuracy variance rather than a confirmed regression.",
+        "disconfirming": "accuracy stayed below threshold on the in-job retry (0.85 then 0.82), which is consistent with a real regression rather than a one-off flake"
+      },
+      "fix": null,
+      "fix_note": "no open or merged fix PR found in the evidence pack",
+      "triage": "rerun the job on main to see if accuracy recovers; if it persists, bisect the 101-commit range focusing on MoE/EPLB/quantization changes, and confirm the tested model/weights at /root/.cache/modelscope/hub/models/Qwen/Qwen3-30B-A3B-w8a8 are stable",
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847",
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211",
+        "https://github.com/sgl-project/sglang/commit/699b344fc796b024ac3a96d2e6a167d23645d96d",
+        "https://github.com/sgl-project/sglang/actions/runs/51972598113",
+        "https://github.com/sgl-project/sglang/compare/5e7e60ed1a...699b344fc7",
+        "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py"
+      ]
+    }
+  },
+  "regroup": [],
+  "split": []
+}

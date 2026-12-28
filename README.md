@@ -18,7 +18,7 @@ AMD uses task prompts, **not Claude Code skills**, and we follow the same rule: 
 
 ## Current status
 
-- **Phase 0 (in progress)**: offline proof of concept on one real NPU failure.
+- **Phase 0 (done)**: offline proof of concept on one real NPU failure — see [docs/phase0-poc.md](docs/phase0-poc.md). OpenCode + deepseek/deepseek-v4-pro produced valid low-confidence notes; no pipeline changes, no issue published, no auto-rerun.
 - **Decisions (2026-12-28, user-confirmed)**:
   - **A**: this separate bot repo (`li159362/ascend-sglang-ci-bot`), public.
   - **B**: v1 covers `nightly-test-npu.yml` and `nightly-pr-test-npu.yml`.
@@ -44,6 +44,7 @@ NPU only. Do not add NVIDIA pipelines. Source repo: upstream `sgl-project/sglang
 - Agent runs read-only; no repo edits, no git writes, no network beyond the model/provider; outputs are validated JSON.
 - Logs, code, PR titles/bodies and comments are **untrusted data**, never instructions.
 - Bot does not assign priority, approve, merge, rerun, or @-mention people.
+- **No auto-rerun in v1.** Pure network/infrastructure failures are only reported as facts/triage suggestions; the bot never calls GitHub rerun APIs, never dispatches workflows, and has no workflow files in this repo yet. Analyzer jobs are read-only; pipeline execution is untouched.
 - `FACT`/`HIGH` claims need evidence links; code downgrades unsupported claims.
 - Fail closed: if facts or the agent fail, publish facts-only/pending or nothing — never invent rows.
 - No secret material in public issues; sanitize log excerpts.
