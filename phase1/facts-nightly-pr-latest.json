@@ -1,0 +1,401 @@
+{
+  "schema_version": "phase1-facts-v1",
+  "generated_at": "2026-12-28T11:24:59Z",
+  "repo": "sgl-project/sglang",
+  "scope": {
+    "workflow": "nightly-pr-test-npu.yml",
+    "event": "schedule",
+    "branch": "main",
+    "target_run_id": 52254540360,
+    "history_runs": 3,
+    "history_event": "schedule",
+    "history_branch": "main",
+    "read_only": true,
+    "auto_rerun": false
+  },
+  "target_run": {
+    "id": 52254540360,
+    "workflow": "nightly-pr-test-npu.yml",
+    "event": "schedule",
+    "branch": "main",
+    "head_sha": "87c3d9103ca9e90efd28232bd8c1bda038586404",
+    "created_at": "2026-12-28T08:13:17Z",
+    "conclusion": "failure",
+    "status": "completed",
+    "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360"
+  },
+  "runs": [
+    {
+      "id": 52079569554,
+      "workflow": "nightly-pr-test-npu.yml",
+      "event": "schedule",
+      "branch": "main",
+      "head_sha": "a12d15efb3f92e80dc48ce1a02dfb0acbada4500",
+      "created_at": "2026-12-27T08:10:53Z",
+      "conclusion": "success",
+      "status": "completed",
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/52079569554"
+    },
+    {
+      "id": 52164543901,
+      "workflow": "nightly-pr-test-npu.yml",
+      "event": "schedule",
+      "branch": "main",
+      "head_sha": "bc47ea1aa125e400342095b3cf0e6f550b9614f2",
+      "created_at": "2026-12-27T20:08:16Z",
+      "conclusion": "success",
+      "status": "completed",
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/52164543901"
+    },
+    {
+      "id": 52254540360,
+      "workflow": "nightly-pr-test-npu.yml",
+      "event": "schedule",
+      "branch": "main",
+      "head_sha": "87c3d9103ca9e90efd28232bd8c1bda038586404",
+      "created_at": "2026-12-28T08:13:17Z",
+      "conclusion": "failure",
+      "status": "completed",
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360"
+    }
+  ],
+  "jobs": [
+    {
+      "id": 161593614536,
+      "run_id": 52254540360,
+      "name": "pr-test-npu / extra-a-test-npu",
+      "base_name": "extra-a-test-npu",
+      "hardware": null,
+      "conclusion": "failure",
+      "status": "completed",
+      "started_at": "2026-12-28T08:13:49Z",
+      "completed_at": "2026-12-28T08:16:32Z",
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360/job/161593614536",
+      "tests": [
+        {
+          "file": "test/registered/unit/npu/attention/test_npu_ascend_backend.py",
+          "function": "test_sliding_window_and_context_parallelism_keep_fia",
+          "error": "AttributeError: 'types.SimpleNamespace' object has no attribute 'modelslim_cache_layout'",
+          "attempts": 1
+        }
+      ],
+      "infra": [],
+      "problem_ids": [
+        "R645ef31d"
+      ]
+    }
+  ],
+  "excluded_jobs": [
+    {
+      "id": 161593524311,
+      "run_id": 52254540360,
+      "name": "pr-test-npu / pr-gate / pr-gate",
+      "base_name": "pr-gate",
+      "hardware": null,
+      "conclusion": "success",
+      "status": "completed",
+      "started_at": "2026-12-28T08:13:39Z",
+      "completed_at": "2026-12-28T08:13:42Z",
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360/job/161593524311"
+    },
+    {
+      "id": 161593524313,
+      "run_id": 52254540360,
+      "name": "pr-test-npu / pr-gate-extra / pr-gate",
+      "base_name": "pr-gate",
+      "hardware": null,
+      "conclusion": "success",
+      "status": "completed",
+      "started_at": "2026-12-28T08:13:38Z",
+      "completed_at": "2026-12-28T08:13:40Z",
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360/job/161593524313"
+    },
+    {
+      "id": 161593617105,
+      "run_id": 52254540360,
+      "name": "pr-test-npu / Recommend tests from coverage",
+      "base_name": "Recommend tests from coverage",
+      "hardware": null,
+      "conclusion": "skipped",
+      "status": "completed",
+      "started_at": "2026-12-28T08:13:43Z",
+      "completed_at": "2026-12-28T08:13:42Z",
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360/job/161593617105"
+    },
+    {
+      "id": 161611002940,
+      "run_id": 52254540360,
+      "name": "pr-test-npu / Analyze failure report / cross-reference failures with recommendations",
+      "base_name": "cross-reference failures with recommendations",
+      "hardware": null,
+      "conclusion": "success",
+      "status": "completed",
+      "started_at": "2026-12-28T08:48:42Z",
+      "completed_at": "2026-12-28T08:49:05Z",
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360/job/161611002940"
+    },
+    {
+      "id": 161611003538,
+      "run_id": 52254540360,
+      "name": "pr-test-npu / pr-test-npu-finish",
+      "base_name": "pr-test-npu-finish",
+      "hardware": null,
+      "conclusion": "failure",
+      "status": "completed",
+      "started_at": "2026-12-28T08:48:40Z",
+      "completed_at": "2026-12-28T08:48:42Z",
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360/job/161611003538"
+    }
+  ],
+  "problems": [
+    {
+      "id": "R645ef31d",
+      "key": "R645ef31d",
+      "kind": "test",
+      "title": "test_npu_ascend_backend.py::test_sliding_window_and_context_parallelism_keep_fia",
+      "files": [
+        "test/registered/unit/npu/attention/test_npu_ascend_backend.py"
+      ],
+      "functions": [
+        "test_sliding_window_and_context_parallelism_keep_fia"
+      ],
+      "errors": [
+        "AttributeError: 'types.SimpleNamespace' object has no attribute 'modelslim_cache_layout'"
+      ],
+      "attempts": 1,
+      "jobs": [
+        {
+          "id": 161593614536,
+          "name": "pr-test-npu / extra-a-test-npu",
+          "base_name": "extra-a-test-npu",
+          "hardware": null,
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360/job/161593614536"
+        }
+      ],
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52254540360/job/161593614536",
+        "https://github.com/sgl-project/sglang/compare/bc47ea1aa125e400342095b3cf0e6f550b9614f2...87c3d9103ca9e90efd28232bd8c1bda038586404",
+        "https://github.com/sgl-project/sglang/blob/87c3d9103ca9e90efd28232bd8c1bda038586404/test/registered/unit/npu/attention/test_npu_ascend_backend.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52164543901"
+      ],
+      "status": "new",
+      "first_seen": {
+        "run_id": 52254540360,
+        "created_at": "2026-12-28T08:13:17Z",
+        "head_sha": "87c3d9103ca9e90efd28232bd8c1bda038586404",
+        "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360"
+      },
+      "last_seen": {
+        "id": 52254540360,
+        "workflow": "nightly-pr-test-npu.yml",
+        "event": "schedule",
+        "branch": "main",
+        "head_sha": "87c3d9103ca9e90efd28232bd8c1bda038586404",
+        "created_at": "2026-12-28T08:13:17Z",
+        "conclusion": "failure",
+        "status": "completed",
+        "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360"
+      },
+      "history": [
+        {
+          "run_id": 52079569554,
+          "created_at": "2026-12-27T08:10:53Z",
+          "head_sha": "a12d15efb3f92e80dc48ce1a02dfb0acbada4500",
+          "conclusion": "success",
+          "status": "pass",
+          "reason": "matching job succeeded",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52079569554"
+        },
+        {
+          "run_id": 52164543901,
+          "created_at": "2026-12-27T20:08:16Z",
+          "head_sha": "bc47ea1aa125e400342095b3cf0e6f550b9614f2",
+          "conclusion": "success",
+          "status": "pass",
+          "reason": "matching job succeeded",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52164543901"
+        },
+        {
+          "run_id": 52254540360,
+          "created_at": "2026-12-28T08:13:17Z",
+          "head_sha": "87c3d9103ca9e90efd28232bd8c1bda038586404",
+          "conclusion": "failure",
+          "status": "fail",
+          "reason": "same test failed",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360"
+        }
+      ],
+      "episode": {
+        "status": "new",
+        "first_fail": {
+          "run_id": 52254540360,
+          "created_at": "2026-12-28T08:13:17Z",
+          "head_sha": "87c3d9103ca9e90efd28232bd8c1bda038586404",
+          "conclusion": "failure",
+          "status": "fail",
+          "reason": "same test failed",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52254540360"
+        },
+        "last_pass": {
+          "run_id": 52164543901,
+          "created_at": "2026-12-27T20:08:16Z",
+          "head_sha": "bc47ea1aa125e400342095b3cf0e6f550b9614f2",
+          "conclusion": "success",
+          "status": "pass",
+          "reason": "matching job succeeded",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52164543901"
+        },
+        "occurrences": 1
+      },
+      "last_pass": {
+        "run_id": 52164543901,
+        "created_at": "2026-12-27T20:08:16Z",
+        "head_sha": "bc47ea1aa125e400342095b3cf0e6f550b9614f2",
+        "html_url": "https://github.com/sgl-project/sglang/actions/runs/52164543901"
+      },
+      "occurrences": 1,
+      "compare": {
+        "base": "bc47ea1aa125e400342095b3cf0e6f550b9614f2",
+        "head": "87c3d9103ca9e90efd28232bd8c1bda038586404",
+        "total_commits": 59,
+        "compare_url": "https://github.com/sgl-project/sglang/compare/bc47ea1aa125e400342095b3cf0e6f550b9614f2...87c3d9103ca9e90efd28232bd8c1bda038586404",
+        "commits": [
+          {
+            "sha": "2bbf9d09163367f91fe5bd6786093f71871f2f84",
+            "message": "[Fix] moe: Apply routed_scaling_factor once under KT and on NVFP4/MXFP4 paths that skipped it (#54309)",
+            "date": "2026-12-27T20:14:14Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/2bbf9d09163367f91fe5bd6786093f71871f2f84"
+          },
+          {
+            "sha": "91077d19bd4c1bfe7afce2a3df6984d34ac2eb5b",
+            "message": "[Fix] glm5_next: fix compressed-tensors ignore mapping and shared-experts fusion gate (#53086)",
+            "date": "2026-12-27T20:30:28Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/91077d19bd4c1bfe7afce2a3df6984d34ac2eb5b"
+          },
+          {
+            "sha": "b12e564a58f3148edc671f78a926a1946b13e85a",
+            "message": "[Perf] pp: Send PP tensor messages over copy engines instead of NCCL (#56649)",
+            "date": "2026-12-27T21:39:27Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/b12e564a58f3148edc671f78a926a1946b13e85a"
+          },
+          {
+            "sha": "629733741f3434b38ef3deb4fbaf87f2d1577816",
+            "message": "[Refactor] mem_cache: Split post-capture KV resize out of `kv_pool_setup` (#62144)",
+            "date": "2026-12-27T22:45:43Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/629733741f3434b38ef3deb4fbaf87f2d1577816"
+          },
+          {
+            "sha": "1733892fe65423e2709a18ae842477c1f0e78e30",
+            "message": "[Refactor] scheduler: Flatten KV startup stages and rename `tree_cache_builder` (#62145)",
+            "date": "2026-12-27T23:08:33Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/1733892fe65423e2709a18ae842477c1f0e78e30"
+          },
+          {
+            "sha": "340c81ff2c752e1646d7f42bbadc98bd6782feeb",
+            "message": "[Test] [AMD] diffusion: Limit ERNIE graph tests to NVIDIA Hopper (#62112)",
+            "date": "2026-12-27T23:34:14Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/340c81ff2c752e1646d7f42bbadc98bd6782feeb"
+          },
+          {
+            "sha": "db23cb252c19806593468a468267a5479463cd28",
+            "message": "[Fix] diffusion: Apply the stage graph timeout on Python 3.10 (#62114)",
+            "date": "2026-12-27T23:35:00Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/db23cb252c19806593468a468267a5479463cd28"
+          },
+          {
+            "sha": "0b67bd88402b683536c08267abd378da46d01c51",
+            "message": "[Fix] [AMD] quick-reduce: Check peer layouts before exporting HIP handles (#62115)",
+            "date": "2026-12-27T23:35:33Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/0b67bd88402b683536c08267abd378da46d01c51"
+          },
+          {
+            "sha": "b03c3f0ed3b59ea064f2bbe5fadde40304a25d4d",
+            "message": "[Test] [AMD] quark: Match the gfx942 tile test to the W4A16 dispatch signature (#62117)",
+            "date": "2026-12-27T23:36:19Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/b03c3f0ed3b59ea064f2bbe5fadde40304a25d4d"
+          },
+          {
+            "sha": "e69ff8041f97d607832ad63efb5d7f01dfd1c20b",
+            "message": "[CI] vlm: List test_qwen3_vl_large_image.py in main_package of _pr-test-detect-changes.yml (#62214)",
+            "date": "2026-12-27T23:54:28Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/e69ff8041f97d607832ad63efb5d7f01dfd1c20b"
+          },
+          {
+            "sha": "c39c230492361e73a0a77850ba0bbad8907b58dd",
+            "message": "[Fix] [AMD] inkling2: Use num_layer_steps in the ROCm expert-order test (#62088)",
+            "date": "2026-12-27T23:56:26Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/c39c230492361e73a0a77850ba0bbad8907b58dd"
+          },
+          {
+            "sha": "434a5904afc10ab038e2ee244b36d3fef81ccac3",
+            "message": "[CI] [AMD] router: Rebuild the PD router inside ROCm containers with older glibc (#62122)",
+            "date": "2026-12-28T00:51:06Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/434a5904afc10ab038e2ee244b36d3fef81ccac3"
+          },
+          {
+            "sha": "ad53c99c1b28b822d22fa0c1cb979443925b0826",
+            "message": "[Fix] [AMD] Gluon: Pass the gfx950 scheduling hint only when Triton supports it (#62120)",
+            "date": "2026-12-28T00:51:56Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/ad53c99c1b28b822d22fa0c1cb979443925b0826"
+          },
+          {
+            "sha": "728e152fb564520cd82f9963644d70d5a958a635",
+            "message": "[Test] [AMD] dspark: Set the HIP fixture context length (#62119)",
+            "date": "2026-12-28T00:52:14Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/728e152fb564520cd82f9963644d70d5a958a635"
+          },
+          {
+            "sha": "38df80ad460bf00124e1045f60e1b542032cfa6d",
+            "message": "[Test] [AMD] fixtures: Keep ROCm 7.2 test setup compatible with Python 3.10 (#62116)",
+            "date": "2026-12-28T01:12:13Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/38df80ad460bf00124e1045f60e1b542032cfa6d"
+          },
+          {
+            "sha": "e7984fa7cf03c605e8c45593bf6fd5d513390424",
+            "message": "[Test] [AMD] allreduce: Probe expandable segments once before starting ranks (#62118)",
+            "date": "2026-12-28T01:20:38Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/e7984fa7cf03c605e8c45593bf6fd5d513390424"
+          },
+          {
+            "sha": "aa746f819bff3d35aa8ae5d8555c56e744343c69",
+            "message": "[Refactor] mem_cache: Unify `kv_cache_configurator` and `pool_configurator` package (#62147)",
+            "date": "2026-12-28T01:22:03Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/aa746f819bff3d35aa8ae5d8555c56e744343c69"
+          },
+          {
+            "sha": "64ec631bae9c2dfa255b9036c1545c2e0f1d58f1",
+            "message": "[Feat] distributed: Allow platforms to opt into decode context parallelism (#58018)",
+            "date": "2026-12-28T01:28:43Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/64ec631bae9c2dfa255b9036c1545c2e0f1d58f1"
+          },
+          {
+            "sha": "c071695923e3a027270fa4c5f9a68468b473e215",
+            "message": "[Perf] [NPU] attention: Simplify MiniMax sparse prefill and fuse draft KV prefix writes (#60468)",
+            "date": "2026-12-28T01:49:18Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/c071695923e3a027270fa4c5f9a68468b473e215"
+          },
+          {
+            "sha": "a262836f1cf755dacc643eebda3bd3fa035dcd46",
+            "message": "[Feat] [Intel] attention: Default XPU MHA attention to intel_xpu (#53283)",
+            "date": "2026-12-28T02:01:50Z",
+            "html_url": "https://github.com/sgl-project/sglang/commit/a262836f1cf755dacc643eebda3bd3fa035dcd46"
+          }
+        ],
+        "commits_truncated": true
+      }
+    }
+  ],
+  "summary": {
+    "failed_jobs": 1,
+    "test_problems": 1,
+    "infra_problems": 0,
+    "problem_status": {
+      "new": 1
+    }
+  },
+  "warnings": [],
+  "sources": [
+    "https://github.com/sgl-project/sglang/actions/runs/52254540360",
+    "https://api.github.com/repos/sgl-project/sglang/actions/runs/52254540360"
+  ]
+}

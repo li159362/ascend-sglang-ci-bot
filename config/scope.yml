@@ -1,0 +1,64 @@
+# Phase 1 scope: Ascend NPU CI facts/ledger.
+#
+# READ-ONLY: the collector only issues GET requests to the GitHub REST API.
+# No rerun API, no workflow dispatch, no issue/PR comments, no pipeline edits.
+# No AI calls in Phase 1.
+#
+# Workflow IDs are looked up by file name through the GitHub API
+# (/actions/workflows/<file>/runs), so they are not hard-coded here.
+
+repo: sgl-project/sglang
+
+# v1 workflows (decision B). `event`/`branch` select target runs; history_* select
+# the comparable runs used for per-test pass/fail history.
+workflows:
+  - path: .github/workflows/nightly-test-npu.yml
+    name: Nightly Test (NPU)
+    kind: nightly
+    event: schedule
+    branch: main
+    history_event: schedule
+    history_branch: main
+  - path: .github/workflows/nightly-pr-test-npu.yml
+    name: Nightly PR Test (NPU)
+    kind: nightly_pr
+    event: schedule
+    branch: main
+    history_event: schedule
+    history_branch: main
+
+collection:
+  # Default target window: completed scheduled/main runs created in the last N days.
+  lookback_days: 7
+  # Comparable runs (incl. target run) used for per-test history.
+  history_runs: 15
+  # Job conclusions kept as failures.
+  failed_conclusions: [failure, timed_out]
+  # Job conclusions that say nothing about pass/fail (counted, not treated as failures).
+  non_result_conclusions: [cancelled, skipped, neutral, stale]
+  # Hard cap for a single downloaded job log; larger logs are truncated with a warning.
+  max_log_bytes: 67108864        # 64 MiB
+  # Cap on job logs fetched only for history (target-run logs are always fetched).
+  max_history_logs: 80
+  cache_dir: .cache/npu-ci-bot
+
+# Jobs that are not root-cause findings: aggregators, gates, finish/report jobs
+# and the existing failure-analysis/recommendation jobs. Matched on the full job name.
+exclude_jobs:
+  exact:
+    - check-all-jobs
+  patterns:
+    - '(?i)(?:^|[\s/(_-])(?:finish|gate)(?:$|[\s/_)])'
+    - '(?i)analyze failure report'
+    - '(?i)cross-reference failures with recommendations'
+    - '(?i)recommend[- ]tests[- ]from[- ]coverage'
+
+problems:
+  prefix: R
+  hash_length: 8
+
+history:
+  # Commits touching the failing test file in the current episode range are listed
+  # as candidates (not a causal claim). Set false to skip those API calls.
+  candidate_commits: true
+  max_candidate_commits: 20
