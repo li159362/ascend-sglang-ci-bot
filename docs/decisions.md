@@ -40,3 +40,7 @@ Reference: AMD's **current mode** (`daily-summary-source: ledger`): code produce
 ## Status update — 2026-12-28
 
 - **Phase 1 (facts/ledger) complete**: `npu_ci_bot` read-only collector + parser + tests (8) + real outputs in `phase1/`; validated run 52134850847 (4 test problems, 5 passes→fail, 101-commit compare) and nightly-pr run 52254540360 (1 test problem); no AI/issue/writes/reruns; pushed.
+
+## Status update — Phase 2 (2026-12-28)
+
+- **Phase 2 dry-run complete**: facts -> `.ci-context` -> OpenCode `deepseek/deepseek-v4-pro` -> code validation -> local `issue.md`; run 52134850847, 4 problems, validation errors=0/dropped=0; prompt placeholder-key bug fixed; no issue posted, no rerun/dispatch, no pipeline changes; artifacts in `phase2/dry-run-2026-12-27/`; tests 16 passed.

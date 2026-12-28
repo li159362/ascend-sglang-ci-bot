@@ -11,7 +11,7 @@ The daily issue's facts are produced by code: which tests failed in which job/ru
 - **day**: TL;DR status and today's ask;
 - **regroup / split**: only when facts/evidence show the grouping is wrong.
 
-For the Phase-0 PoC there is one problem. Do not invent problems, counts, PRs, SHAs, or test rows.
+Do not invent problems, counts, PRs, SHAs, or test rows. Use **exactly the problem IDs from .ci-context/problems.md** as keys (they look like R + 8 hex; never use P1/P2 placeholders).
 
 ### Input files
 
@@ -65,7 +65,7 @@ One fenced `json daily-notes` block and nothing else:
     "workflows": {}
   },
   "problems": {
-    "P1": {
+    "R1234abcd": {
       "title": "",
       "status": "",
       "hypothesis": {"confidence": "LOW", "text": "", "disconfirming": "none found"},

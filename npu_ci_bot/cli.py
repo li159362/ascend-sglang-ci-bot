@@ -1,18 +1,24 @@
-"""CLI for Phase 1 facts.
-
-Read-only: only GET requests to GitHub; no rerun/dispatch/issue/PR writes.
-"""
+"""CLI: Phase 1 facts + Phase 2 dry-run (context -> OpenCode notes -> validation -> draft issue)."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 from .config import ConfigError, load_config
 from .facts import FactsBuilder, iso
 from .github import GitHub, GitHubError
+from .phase2 import (
+    build_context,
+    day_from_facts,
+    extract_notes,
+    render_issue,
+    run_opencode,
+    validate_notes,
+)
 
 
 def cmd_facts(args: argparse.Namespace) -> int:
@@ -26,7 +32,6 @@ def cmd_facts(args: argparse.Namespace) -> int:
         targets = [(w, None) for w in workflows]
 
     gh = GitHub(cfg.repo, token=args.token, cache_dir=Path(cfg.cache_dir))
-    outputs = []
     for wf, rid in targets:
         builder = FactsBuilder(
             cfg,
@@ -35,7 +40,6 @@ def cmd_facts(args: argparse.Namespace) -> int:
             max_history_logs=args.max_history_logs,
         )
         facts = builder.build(wf, rid)
-        outputs.append(facts)
         text = json.dumps(facts, ensure_ascii=False, indent=2) + "\n"
         if args.out:
             out = Path(args.out)
@@ -59,18 +63,82 @@ def cmd_facts(args: argparse.Namespace) -> int:
     return 0
 
 
+def _prompt_for() -> str:
+    root = Path(__file__).resolve().parents[1]
+    ground = (root / "agent" / "ground-rules.md").read_text(encoding="utf-8")
+    task = (root / "agent" / "tasks" / "daily-summary-notes.md").read_text(encoding="utf-8")
+    extra = """
+
+## Phase 2 dry-run instruction
+
+Read `.ci-context/problems.md`, `.ci-context/evidence.md`, `.ci-context/workflow-status.md`, and `.ci-context/previous-summary.md`. Analyze every problem whose heading says **notes asked this run**. The facts are source of truth; do not invent test rows, PRs, SHAs, counts, or priority. If a cause is not settled, answer at LOW confidence with concrete triage. Do not modify files. Output ONLY one fenced `json daily-notes` block.
+"""
+    return ground + "\n\n" + task + "\n" + extra
+
+
+def cmd_draft(args: argparse.Namespace) -> int:
+    facts = json.loads(Path(args.facts).read_text(encoding="utf-8"))
+    out_dir = Path(args.out_dir)
+    ctx_dir = out_dir / ".ci-context"
+    ctx_dir.mkdir(parents=True, exist_ok=True)
+    for name, content in build_context(facts).items():
+        (ctx_dir / name).write_text(content, encoding="utf-8")
+
+    notes: dict | None = None
+    raw = ""
+    if args.notes:
+        notes = json.loads(Path(args.notes).read_text(encoding="utf-8"))
+    elif args.no_run:
+        existing = out_dir / "notes.json"
+        if existing.exists():
+            notes = json.loads(existing.read_text(encoding="utf-8"))
+    if notes is None:
+        prompt = _prompt_for()
+        raw = run_opencode(prompt, out_dir, model=args.model, opencode_cmd=args.opencode_cmd, timeout=args.timeout)
+        (out_dir / "opencode-output.txt").write_text(raw, encoding="utf-8")
+        notes = extract_notes(raw)
+    else:
+        raw = "notes loaded from file; OpenCode not invoked\n"
+
+    clean, report = validate_notes(notes, facts)
+    (out_dir / "notes.raw.json").write_text(json.dumps(notes, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "notes.json").write_text(json.dumps(clean, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "validation.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    issue = render_issue(facts, clean, report)
+    (out_dir / "issue.md").write_text(issue, encoding="utf-8")
+    print(f"wrote {out_dir}/notes.json, validation.json, issue.md ({len(issue)} chars); date={day_from_facts(facts)}")
+    print(f"validation: errors={len(report['errors'])} warnings={len(report['warnings'])} downgraded={len(report['downgraded'])} dropped={len(report['dropped'])}")
+    for e in report["errors"]:
+        print(f"  ERROR: {e}", file=sys.stderr)
+    for w in report["warnings"]:
+        print(f"  warn: {w}", file=sys.stderr)
+    return 1 if report["errors"] else 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="npu-ci-bot", description="Ascend NPU CI facts (Phase 1, read-only)")
+    parser = argparse.ArgumentParser(prog="npu-ci-bot", description="Ascend NPU CI facts + dry-run notes (read-only; no issue publishing)")
     sub = parser.add_subparsers(dest="command", required=True)
+
     p = sub.add_parser("facts", help="collect deterministic facts for NPU nightly workflows")
-    p.add_argument("--config", default=None, help="scope config YAML (default config/scope.yml)")
-    p.add_argument("--workflow", default=None, help="workflow path or file name (default: all configured)")
-    p.add_argument("--run-id", type=int, default=None, help="specific GitHub run id (default: latest failed scheduled/main run)")
-    p.add_argument("--history-runs", type=int, default=None, help="comparable history runs (default config)")
-    p.add_argument("--max-history-logs", type=int, default=None, help="cap on history-only job logs")
-    p.add_argument("--out", default=None, help="output JSON path; stdout if omitted")
-    p.add_argument("--token", default=None, help="GitHub token (default GITHUB_TOKEN or gh auth token)")
+    p.add_argument("--config", default=None)
+    p.add_argument("--workflow", default=None)
+    p.add_argument("--run-id", type=int, default=None)
+    p.add_argument("--history-runs", type=int, default=None)
+    p.add_argument("--max-history-logs", type=int, default=None)
+    p.add_argument("--out", default=None)
+    p.add_argument("--token", default=None)
     p.set_defaults(func=cmd_facts)
+
+    d = sub.add_parser("draft", help="Phase 2 dry-run: facts -> context -> OpenCode notes -> validation -> local issue Markdown")
+    d.add_argument("--facts", required=True, help="facts JSON from `facts`")
+    d.add_argument("--out-dir", required=True)
+    d.add_argument("--model", default="deepseek/deepseek-v4-pro")
+    d.add_argument("--opencode-cmd", default="opencode")
+    d.add_argument("--timeout", type=int, default=900)
+    d.add_argument("--no-run", action="store_true", help="reuse out-dir/notes.json instead of invoking OpenCode")
+    d.add_argument("--notes", default=None, help="validate/render an existing notes JSON instead of invoking OpenCode")
+    d.set_defaults(func=cmd_draft)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
