@@ -5,7 +5,7 @@
 ## Published issue
 
 - **Issue #1**: <https://github.com/li159362/ascend-sglang-ci-bot/issues/1>
-- Title: `[CI Monitor] NPU Daily Report - 2026-12-27`
+- Title: `[CI Monitor] NPU Daily Report - 2026-12-28` (Beijing date of run 52134850847; raw GitHub UTC 2026-12-27 16:05)
 - Label: `ci-monitor`; state: open
 - Content: facts from run 52134850847 (4 test problems); notes from OpenCode; validation errors=0; daily report + hidden `job-clusters` / `suspect-prs` markers; no fake PRs.
 - Body artifact: `phase3/issue-2026-12-27/issue-2026-12-27.md`
@@ -13,8 +13,9 @@
 
 ## Export for dashboard
 
-- `phase3/export/ai-report-2026-12-27.json` (schema `ai-report-v1`)
-- `phase3/export/index.json`
+- `phase3/export/ai-report-2026-12-28.json` (#1, 4 problems; schema `ai-report-v1`) and `ai-report-2026-12-29.json` (#2, 3 problems partial)
+- `phase3/export/index.json` (dates `2026-12-29, 2026-12-28`)
+- **All report/issue dates use Beijing time (Asia/Shanghai, UTC+8) of the run start.** Raw GitHub Actions log timestamps are UTC and are not copied into the report; raw logs stay behind links.
 - Dashboard copies live at `site/api/nightly-ci/ai-report/`; page reads the report JSON and renders the three AMD cards.
 - First report: `prs: []`, `board.authors: []` (no suspect/fix PRs identified) — cards must show honest empty state, not fake PR rows.
 
@@ -44,3 +45,7 @@ python -m npu_ci_bot.cli publish ... --no-publish
 - Tests: **19 passed** (Phase 1 + 2 + publish/export).
 - `--no-publish` verified before publishing; issue created then updated with cleaned notes/model snapshot.
 - No auto-rerun / no workflow dispatch / no PR comments.
+
+## Time basis (final, 2026-12-29)
+
+User confirmed: **all displayed times use Beijing time (Asia/Shanghai, UTC+8)**. Run 52134850847 (UTC 2026-12-27 16:05) = Beijing 2026-12-28 00:05 → issue #1 date **2026-12-28**. Run 52332886488 (UTC 2026-12-28 16:06) = Beijing 2026-12-29 00:06 → issue #2 date **2026-12-29**. GitHub API/log raw timestamps remain UTC.

@@ -101,7 +101,7 @@ def test_unknown_problem_dropped() -> None:
 def test_render_issue() -> None:
     clean, report = validate_notes(GOOD, FACTS)
     md = render_issue(FACTS, clean, report)
-    assert "# Daily Cross-Workflow Summary — 2026-12-27" in md
+    assert "# Daily Cross-Workflow Summary — 2026-12-28" in md
     assert "<!-- R6b87cc72 -->" in md
     assert "ci-monitor-job-clusters:v1" in md
     assert "No auto-rerun" in md

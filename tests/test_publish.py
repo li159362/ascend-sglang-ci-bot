@@ -27,7 +27,7 @@ def test_build_ai_report() -> None:
     issue = {"number": 1, "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/1", "state": "open", "updated_at": "2026-12-28T00:00:00Z"}
     ai = build_ai_report(FACTS, clean, issue, model="test-model", validation=report)
     assert ai["schema_version"] == "ai-report-v1"
-    assert ai["date"] == "2026-12-27"
+    assert ai["date"] == "2026-12-28"
     assert ai["issue"]["number"] == 1
     assert len(ai["problems"]) == len(FACTS["problems"])
     assert ai["prs"] == []
@@ -38,16 +38,16 @@ def test_build_ai_report() -> None:
 
 
 def test_write_report_index(tmp_path: Path) -> None:
-    ai = {"date": "2026-12-27", "issue": {"number": 1, "url": "u", "state": "open", "updated_at": "t"}, "generated_at": "g"}
-    (tmp_path / "ai-report-2026-12-27.json").write_text(json.dumps(ai), encoding="utf-8")
+    ai = {"date": "2026-12-28", "issue": {"number": 1, "url": "u", "state": "open", "updated_at": "t"}, "generated_at": "g"}
+    (tmp_path / "ai-report-2026-12-28.json").write_text(json.dumps(ai), encoding="utf-8")
     idx = write_report_index(tmp_path)
     assert idx["available"] is True
-    assert idx["latest"] == "2026-12-27"
-    assert idx["dates"] == ["2026-12-27"]
+    assert idx["latest"] == "2026-12-28"
+    assert idx["dates"] == ["2026-12-28"]
     assert (tmp_path / "index.json").exists()
 
 def test_enrich_ai_report_pr_metadata() -> None:
-    ai = {"date": "2026-12-27", "prs": [{"problem_id": "R1", "kind": "cause", "repo": "sgl-project/sglang", "number": 59149, "url": "u", "author": None, "title": None}], "board": {"window": "report 2026-12-27", "authors": []}}
+    ai = {"date": "2026-12-28", "prs": [{"problem_id": "R1", "kind": "cause", "repo": "sgl-project/sglang", "number": 59149, "url": "u", "author": None, "title": None}], "board": {"window": "report 2026-12-28", "authors": []}}
     meta = {("sgl-project/sglang", 59149): {"title": "PR title", "author": "alice", "state": "merged", "url": "https://github.com/sgl-project/sglang/pull/59149"}}
     out = enrich_ai_report(ai, meta)
     assert out["prs"][0]["author"] == "alice"

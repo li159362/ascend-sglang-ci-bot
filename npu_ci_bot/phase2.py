@@ -12,10 +12,11 @@ import os
 import re
 import subprocess
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+REPORT_TZ = timezone(timedelta(hours=8))
 CONFIDENCE = ("FACT", "HIGH", "MEDIUM", "LOW", "SPECULATION")
 CONF_RANK = {c: i for i, c in enumerate(CONFIDENCE)}  # FACT highest? keep order for downgrade
 GITHUB_URL_RE = re.compile(r"https://github\.com/\S+")
@@ -29,16 +30,38 @@ def _clean(text: Any, limit: int = 2000) -> str:
     return s[:limit]
 
 
+def local_time(value: str | None, fmt: str = "%Y-%m-%d %H:%M") -> str:
+    """Format a GitHub UTC timestamp in Beijing time (Asia/Shanghai, UTC+8)."""
+    if not value:
+        return "—"
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(REPORT_TZ).strftime(fmt) + " (UTC+8)"
+    except Exception:
+        return str(value)
+
+
 def day_from_facts(facts: dict) -> str:
-    created = ((facts.get("target_run") or {}).get("created_at") or "")[:10]
-    return created or datetime.utcnow().strftime("%Y-%m-%d")
+    """Report date = Beijing date (Asia/Shanghai, UTC+8) of the target run start."""
+    created = (facts.get("target_run") or {}).get("created_at")
+    if created:
+        try:
+            dt = datetime.fromisoformat(str(created).replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(REPORT_TZ).strftime("%Y-%m-%d")
+        except Exception:
+            pass
+    return datetime.now(REPORT_TZ).strftime("%Y-%m-%d")
 
 
 def build_context(facts: dict) -> dict[str, str]:
     """Build the .ci-context markdown files from facts JSON."""
     run = facts.get("target_run") or {}
     problems = facts.get("problems") or []
-    lines = [f"# Problems — {day_from_facts(facts)}", "", f"Target run: {run.get('id')} ({run.get('html_url')})", f"Commit: {run.get('head_sha')}", ""]
+    lines = [f"# Problems — {day_from_facts(facts)} (Asia/Shanghai, UTC+8)", "", f"Target run: {run.get('id')} ({run.get('html_url')})", f"Run started: {local_time(run.get('created_at'))}", f"Commit: {run.get('head_sha')}", ""]
     for p in problems:
         lines.append(f"## {p['id']} — {p.get('title', '')}")
         lines.append("")
@@ -56,9 +79,9 @@ def build_context(facts: dict) -> dict[str, str]:
         lp = p.get("last_pass") or {}
         ff = p.get("first_seen") or {}
         if lp:
-            lines.append(f"- Last pass: run {lp.get('run_id')} at {lp.get('created_at')} ({lp.get('html_url')})")
+            lines.append(f"- Last pass: run {lp.get('run_id')} at {local_time(lp.get('created_at'))} ({lp.get('html_url')})")
         if ff:
-            lines.append(f"- First fail: run {ff.get('run_id')} at {ff.get('created_at')} ({ff.get('html_url')})")
+            lines.append(f"- First fail: run {ff.get('run_id')} at {local_time(ff.get('created_at'))} ({ff.get('html_url')})")
         cmp = p.get("compare") or {}
         if cmp:
             lines.append(f"- Commit range: {cmp.get('base','')[:10]}...{cmp.get('head','')[:10]} — {cmp.get('total_commits')} commits ({cmp.get('compare_url')})")
@@ -254,7 +277,7 @@ def render_issue(facts: dict, notes: dict, validation: dict, *, issue_number: in
     out: list[str] = []
     out.append(f"# Daily Cross-Workflow Summary — {day}")
     out.append("")
-    out.append(f"**Snapshot**: facts from `{facts.get('scope', {}).get('workflow')}` run {run.get('id')} (commit `{(run.get('head_sha') or '')[:10]}`) · notes from OpenCode{(' (`' + model + '`)') if model else ''} · only completed scheduled/main runs · no auto-rerun")
+    out.append(f"**Snapshot**: facts from `{facts.get('scope', {}).get('workflow')}` run {run.get('id')} (commit `{(run.get('head_sha') or '')[:10]}`) · notes from OpenCode{(' (`' + model + '`)') if model else ''} · only completed scheduled/main runs · no auto-rerun · times/dates: Asia/Shanghai (UTC+8)")
     if run.get("status") and run.get("status") != "completed":
         out.append("")
         out.append(f"> **Partial**: run {run.get('id')} is still `{run.get('status')}`; only completed jobs/failures are included. This report will be updated when the run completes.")
@@ -337,6 +360,7 @@ def render_issue(facts: dict, notes: dict, validation: dict, *, issue_number: in
     out.append("## How this report is generated")
     out.append("")
     out.append("- **Facts** are parsed from job logs by code (`npu_ci_bot`); tests are at test file + function level; only completed scheduled/main runs count.")
+    out.append("- **Time**: report/issue dates and all displayed times use **Asia/Shanghai (UTC+8)**; raw GitHub Actions log timestamps are UTC and are not copied into the report.")
     out.append("- **Notes** are written by an OpenCode agent from facts/evidence, then validated by code: confidence downgraded without evidence; suspect PR requires hypothesis + evidence; no priority words.")
     out.append("- **Bot does not assign priority, approve, merge, rerun, or dispatch workflows.** No auto-rerun in v1.")
     out.append("- **This is a local dry-run.** No GitHub issue was created or edited; no PR comments were posted." if dry_run else "- **State**: this issue is the state for the day; comments/edits are idempotent. No PR comments were posted; no rerun/dispatch.")
