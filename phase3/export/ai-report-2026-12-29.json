@@ -1,13 +1,13 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2026-12-29",
-  "generated_at": "2026-12-29T04:31:46Z",
+  "generated_at": "2026-12-29T04:32:29Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 2,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/2",
     "state": "open",
-    "updated_at": "2026-12-29T04:31:46Z"
+    "updated_at": "2026-12-29T04:32:29Z"
   },
   "status": "RED",
   "tldr": [
@@ -220,10 +220,35 @@
       ]
     }
   ],
-  "prs": [],
+  "prs": [
+    {
+      "problem_id": "R78b74b3a",
+      "kind": "fix",
+      "repo": "sgl-project/sglang",
+      "number": 62322,
+      "url": "https://github.com/sgl-project/sglang/pull/62322",
+      "title": "[CI] [NPU] Disable Kimi-K3 32P multi-node prefill/decode-prefix perf suites in nightly",
+      "author": "EdwardXuy",
+      "state": "open",
+      "confidence": null,
+      "evidence": null
+    }
+  ],
   "board": {
     "window": "report 2026-12-29",
-    "authors": []
+    "authors": [
+      {
+        "author": "EdwardXuy",
+        "causes": [],
+        "fixes": [
+          {
+            "number": 62322,
+            "title": "[CI] [NPU] Disable Kimi-K3 32P multi-node prefill/decode-prefix perf suites in nightly",
+            "url": "https://github.com/sgl-project/sglang/pull/62322"
+          }
+        ]
+      }
+    ]
   },
   "issue_comments": [],
   "validation": {
