@@ -233,12 +233,12 @@ def write_report_index(export_dir: Path) -> dict:
                     "updated_at": (d.get("issue") or {}).get("updated_at") or d.get("generated_at"),
                 }
             )
-    reports.sort(key=lambda x: x["date"])
+    reports.sort(key=lambda x: x["date"], reverse=True)
     index = {
         "available": bool(reports),
         "generated_at": _now(),
         "dates": [r["date"] for r in reports],
-        "latest": reports[-1]["date"] if reports else None,
+        "latest": reports[0]["date"] if reports else None,
         "source_issue_repo": "li159362/ascend-sglang-ci-bot",
         "issues": reports,
     }
