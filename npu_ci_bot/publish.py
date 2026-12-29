@@ -121,6 +121,7 @@ def build_ai_report(facts: dict, notes: dict, issue: dict, *, model: str | None 
                 "disconfirming": hyp.get("disconfirming"),
                 "triage": n.get("triage"),
                 "fix_note": n.get("fix_note"),
+                "workflows": fp.get("workflows") or [],
                 "tests": [
                     {"file": f, "function": (fp.get("functions") or [None])[0], "error": (fp.get("errors") or [""])[0]}
                     for f in (fp.get("files") or [None])
