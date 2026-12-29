@@ -21,7 +21,7 @@ AMD uses task prompts, **not Claude Code skills**, and we follow the same rule: 
 - **Phase 0 (done)**: offline proof of concept on one real NPU failure — see [docs/phase0-poc.md](docs/phase0-poc.md). OpenCode + deepseek/deepseek-v4-pro produced valid low-confidence notes; no pipeline changes, no issue published, no auto-rerun.
 - **Phase 1 (minimal facts ledger, done & pushed)**: read-only `npu_ci_bot` collector parses test-level failures + history for the two v1 workflows; real outputs in `phase1/`; see [docs/phase1-facts.md](docs/phase1-facts.md). No AI, no issue, no writes/reruns.
 - **Phase 2 (dry-run, done)**: evidence context -> OpenCode notes -> code validation -> local issue Markdown; real dry-run in `phase2/dry-run-2026-12-27/`; 16 tests passed; no issue posted, no writes/reruns. See [docs/phase2-dry-run.md](docs/phase2-dry-run.md).
-- **Phase 3 (publish + export, done)**: daily issue published to personal bot repo (#1), export JSON for dashboard; personal-repo guard; no sglang writes. See [docs/phase3-publish.md](docs/phase3-publish.md).
+- **Phase 3 (publish + export, done)**; multi-workflow daily collection covers both configured NPU workflows by Beijing day: daily issue published to personal bot repo (#1), export JSON for dashboard; personal-repo guard; no sglang writes. See [docs/phase3-publish.md](docs/phase3-publish.md).
 - **Decisions (2026-12-28, user-confirmed)**:
   - **A**: this separate bot repo (`li159362/ascend-sglang-ci-bot`), public.
   - **B**: v1 covers `nightly-test-npu.yml` and `nightly-pr-test-npu.yml`.

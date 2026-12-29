@@ -49,3 +49,8 @@ python -m npu_ci_bot.cli publish ... --no-publish
 ## Time basis (final, 2026-12-29)
 
 User confirmed: **all displayed times use Beijing time (Asia/Shanghai, UTC+8)**. Run 52134850847 (UTC 2026-12-27 16:05) = Beijing 2026-12-28 00:05 → issue #1 date **2026-12-28**. Run 52332886488 (UTC 2026-12-28 16:06) = Beijing 2026-12-29 00:06 → issue #2 date **2026-12-29**. GitHub API/log raw timestamps remain UTC.
+
+
+## Multi-workflow daily collection (2026-12-29)
+
+`python -m npu_ci_bot.cli day --date YYYY-MM-DD --out phase1/day-facts-<date>.json` collects all completed scheduled/main runs of all configured workflows in the Beijing day and merges facts (`day-facts-v1`, `workflows[]`, `runs[]`, problems with job `workflow/run_id`). 12/28 (#1) = 2 workflows / 3 runs -> 5 problems (incl. nightly-pr R645ef31d); 12/29 (#2) = 2 workflows / 2 runs -> 5 problems. Per-problem history corrected R26166e8d/Rcd40d610 to continuing (failing since 12/25) and withdrew the earlier #59149 suspect.

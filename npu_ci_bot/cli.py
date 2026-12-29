@@ -11,6 +11,7 @@ from pathlib import Path
 from .config import ConfigError, load_config
 from .facts import FactsBuilder, iso
 from .github import GitHub, GitHubError
+from .day import build_day
 from .publish import PublishError, publish as publish_cmd
 from .phase2 import (
     build_context,
@@ -140,6 +141,16 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--notes", default=None, help="validate/render an existing notes JSON instead of invoking OpenCode")
     d.set_defaults(func=cmd_draft)
 
+    dayp = sub.add_parser("day", help="Collect all configured NPU workflows for one Beijing day (Asia/Shanghai)")
+    dayp.add_argument("--date", required=True, help="Beijing date YYYY-MM-DD")
+    dayp.add_argument("--workflows", nargs="*", default=None, help="workflow selectors (default: all configured)")
+    dayp.add_argument("--config", default=None)
+    dayp.add_argument("--history-runs", type=int, default=6)
+    dayp.add_argument("--max-history-logs", type=int, default=12)
+    dayp.add_argument("--out", default=None)
+    dayp.add_argument("--token", default=None)
+    dayp.set_defaults(func=cmd_day)
+
     pub = sub.add_parser("publish", help="Phase 3: publish daily issue (personal bot repo only) + export dashboard JSON")
     pub.add_argument("--facts", required=True)
     pub.add_argument("--notes", required=True)
@@ -157,6 +168,38 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigError, GitHubError, PublishError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+
+
+
+def cmd_day(args: argparse.Namespace) -> int:
+    cfg = load_config(args.config)
+    workflows = cfg.select_workflows(args.workflows or None)
+    gh = GitHub(cfg.repo, token=args.token, cache_dir=Path(cfg.cache_dir))
+    facts = build_day(
+        cfg,
+        gh,
+        args.date,
+        history_runs=args.history_runs,
+        max_history_logs=args.max_history_logs,
+        workflows=workflows,
+    )
+    text = json.dumps(facts, ensure_ascii=False, indent=2) + "\n"
+    if args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print(f"wrote {out}")
+    else:
+        print(text)
+    summary = facts["summary"]
+    print(
+        f"day {args.date} (Asia/Shanghai): workflows={summary['workflows']} runs={summary['runs']} "
+        f"failed_jobs={summary['failed_jobs']} test_problems={summary['test_problems']} warnings={len(facts['warnings'])}",
+        file=sys.stderr,
+    )
+    for p in facts["problems"]:
+        print(f"  {p['id']} [{p['kind']}] {p['title']} — {p['status']} ({','.join(p.get('workflows') or [])})", file=sys.stderr)
+    return 0
 
 
 if __name__ == "__main__":

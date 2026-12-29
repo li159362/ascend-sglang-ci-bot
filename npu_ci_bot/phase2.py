@@ -45,6 +45,8 @@ def local_time(value: str | None, fmt: str = "%Y-%m-%d %H:%M") -> str:
 
 def day_from_facts(facts: dict) -> str:
     """Report date = Beijing date (Asia/Shanghai, UTC+8) of the target run start."""
+    if facts.get("day"):
+        return str(facts["day"])
     created = (facts.get("target_run") or {}).get("created_at")
     if created:
         try:
@@ -61,7 +63,16 @@ def build_context(facts: dict) -> dict[str, str]:
     """Build the .ci-context markdown files from facts JSON."""
     run = facts.get("target_run") or {}
     problems = facts.get("problems") or []
-    lines = [f"# Problems — {day_from_facts(facts)} (Asia/Shanghai, UTC+8)", "", f"Target run: {run.get('id')} ({run.get('html_url')})", f"Run started: {local_time(run.get('created_at'))}", f"Commit: {run.get('head_sha')}", ""]
+    all_runs = facts.get("runs") or [run]
+    lines = [f"# Problems — {day_from_facts(facts)} (Asia/Shanghai, UTC+8)", ""]
+    if facts.get("workflows"):
+        lines.append(f"Day: {day_from_facts(facts)} (Asia/Shanghai, UTC+8); workflows: " + ", ".join(f"`{w.get('api_name')}`" for w in facts["workflows"]))
+        lines.append("")
+        for r in all_runs:
+            lines.append(f"- Run {r.get('id')} (`{r.get('workflow')}`): {r.get('conclusion')} — started {local_time(r.get('created_at'))} — {r.get('html_url')}")
+    else:
+        lines.extend([f"Target run: {run.get('id')} ({run.get('html_url')})", f"Run started: {local_time(run.get('created_at'))}", f"Commit: {run.get('head_sha')}"])
+    lines.append("")
     for p in problems:
         lines.append(f"## {p['id']} — {p.get('title', '')}")
         lines.append("")
@@ -109,9 +120,19 @@ def build_context(facts: dict) -> dict[str, str]:
         ev.append("")
     evidence_md = "\n".join(ev)
 
-    wf = [f"# Workflow status — {day_from_facts(facts)}", "", f"Workflow: `{facts.get('scope', {}).get('workflow')}`", f"Target run: {run.get('id')} — conclusion `{run.get('conclusion')}`", "", "## Failed jobs", ""]
+    wf = ["# Workflow status — " + day_from_facts(facts), "", ("Workflows" if facts.get("workflows") else "Workflow") + ": `" + str(facts.get("scope", {}).get("workflow")) + "`", ""]
+    if facts.get("workflows"):
+        wf.append("## Runs")
+        wf.append("")
+        for w in facts["workflows"]:
+            for r in w.get("runs") or []:
+                wf.append(f"- `{w.get('api_name')}` run {r.get('id')} — `{r.get('conclusion')}` — failed jobs {r.get('failed_jobs', 0)}, excluded {r.get('excluded_jobs', 0)} — started {local_time(r.get('created_at'))} — {r.get('html_url')}")
+        wf.append("")
+    else:
+        wf.extend([f"Target run: {run.get('id')} — conclusion `{run.get('conclusion')}`", ""])
+    wf.extend(["## Failed jobs", ""])
     for j in facts.get("jobs") or []:
-        wf.append(f"- [{j.get('name')}]({j.get('html_url')}) — `{j.get('conclusion')}`, hardware={j.get('hardware')}")
+        wf.append(f"- {('`' + str(j.get('workflow')) + '` ') if j.get('workflow') else ''}[{j.get('name')}]({j.get('html_url')}) — `{j.get('conclusion')}`, hardware={j.get('hardware')}")
     wf.append("")
     wf.append("## Excluded jobs")
     for j in facts.get("excluded_jobs") or []:
@@ -277,7 +298,12 @@ def render_issue(facts: dict, notes: dict, validation: dict, *, issue_number: in
     out: list[str] = []
     out.append(f"# Daily Cross-Workflow Summary — {day}")
     out.append("")
-    out.append(f"**Snapshot**: facts from `{facts.get('scope', {}).get('workflow')}` run {run.get('id')} (commit `{(run.get('head_sha') or '')[:10]}`) · notes from OpenCode{(' (`' + model + '`)') if model else ''} · only completed scheduled/main runs · no auto-rerun · times/dates: Asia/Shanghai (UTC+8)")
+    if facts.get("workflows"):
+        wf_names = ", ".join(f"`{w.get('api_name')}`" for w in facts["workflows"])
+        n_runs = len(facts.get("runs") or [])
+        out.append(f"**Snapshot**: facts from {len(facts['workflows'])} workflows ({n_runs} runs): {wf_names} · notes from OpenCode{(' (`' + model + '`)') if model else ''} · only completed scheduled/main runs · no auto-rerun · times/dates: Asia/Shanghai (UTC+8)")
+    else:
+        out.append(f"**Snapshot**: facts from `{facts.get('scope', {}).get('workflow')}` run {run.get('id')} (commit `{(run.get('head_sha') or '')[:10]}`) · notes from OpenCode{(' (`' + model + '`)') if model else ''} · only completed scheduled/main runs · no auto-rerun · times/dates: Asia/Shanghai (UTC+8)")
     if run.get("status") and run.get("status") != "completed":
         out.append("")
         out.append(f"> **Partial**: run {run.get('id')} is still `{run.get('status')}`; only completed jobs/failures are included. This report will be updated when the run completes.")
@@ -302,7 +328,12 @@ def render_issue(facts: dict, notes: dict, validation: dict, *, issue_number: in
     out.append("")
     out.append("| Workflow | Run | Failed jobs | Excluded | Result |")
     out.append("|---|---|---:|---:|---|")
-    out.append(f"| `{facts.get('scope', {}).get('workflow')}` | [{run.get('id')}]({run.get('html_url')}) | {facts.get('summary', {}).get('failed_jobs')} | {len(facts.get('excluded_jobs') or [])} | `{run.get('conclusion')}` |")
+    if facts.get("workflows"):
+        for w in facts["workflows"]:
+            for r in w.get("runs") or []:
+                out.append(f"| `{w.get('api_name')}` | [{r.get('id')}]({r.get('html_url')}) | {r.get('failed_jobs', 0)} | {r.get('excluded_jobs', 0)} | `{r.get('conclusion')}` |")
+    else:
+        out.append(f"| `{facts.get('scope', {}).get('workflow')}` | [{run.get('id')}]({run.get('html_url')}) | {facts.get('summary', {}).get('failed_jobs')} | {len(facts.get('excluded_jobs') or [])} | `{run.get('conclusion')}` |")
     out.append("")
     out.append("## Failures by problem")
     out.append("")

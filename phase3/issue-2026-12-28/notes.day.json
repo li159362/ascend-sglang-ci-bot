@@ -1,0 +1,105 @@
+{
+  "day": {
+    "status": "RED",
+    "since_last": [],
+    "new": "Two new failures appeared: the Ascend backend unit test for FIA with sliding window/context parallelism and the EPLB Qwen3-30B-A3B-w8a8 accuracy test.",
+    "better": "",
+    "more": [
+      "The two continuing multi-node failures (Kimi K3 decode performance and DeepSeek-V4-Pro PD-separation accuracy) failed again, extending their streak to 3 consecutive nightly runs.",
+      "The Kimi K3 32p GPQA accuracy test newly failed in the same nightly run as the Qwen3-30B-A3B accuracy test."
+    ],
+    "ask": [
+      "Inspect the extra-a-test-npu failure in https://github.com/sgl-project/sglang/actions/runs/52254540360/job/161593614536 for the missing SimpleNamespace attribute in the test fixture.",
+      "Check the multi-node failure logs from https://github.com/sgl-project/sglang/actions/runs/52134850847 for shared infrastructure or model-serving issues behind the accuracy 0.0 and performance regressions.",
+      "Triage the Qwen3-30B-A3B-w8a8 accuracy drop in https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211 using the commit range between the last pass and first fail."
+    ],
+    "workflows": {
+      "nightly-test-npu.yml": "Failed: 4 jobs failed across two continuing multi-node failures and two new failures in the 8-NPU and multi-node jobs; both continuing failures have failed since run 51811787384.",
+      "nightly-pr-test-npu.yml": "One success and one failure; the failure is a new unit-test AttributeError in extra-a-test-npu."
+    }
+  },
+  "problems": {
+    "R26166e8d": {
+      "title": "Kimi K3 32p 128k/1k decode performance assertion remains above threshold",
+      "status": "Failed again in run 52134850847, its third consecutive nightly failure.",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "Decode latency is 74.2 versus a 31.0 threshold, suggesting either a performance regression introduced between 6512f42f98 and 29b0d26f62 or degraded multi-node test conditions; the evidence does not isolate a specific change.",
+        "disconfirming": "The test passed in runs 51377200404 and 51621171189, but no single commit in the 92-commit range is identified as causing the regression."
+      },
+      "triage": "Compare the server logs and profiling metrics in https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161365501311 against the last passing run, and bisect the commit range for multi-node or Kimi decode changes.",
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161365501311",
+        "https://github.com/sgl-project/sglang/compare/6512f42f98969fc425e662618e0898a4554a1ac6...29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+        "https://github.com/sgl-project/sglang/blob/29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py",
+        "https://github.com/sgl-project/sglang/actions/runs/51621171189"
+      ]
+    },
+    "R645ef31d": {
+      "title": "Ascend backend FIA test fails with missing SimpleNamespace attribute",
+      "status": "First seen in run 52254540360 after passes in the previous five runs.",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "The test fixture builds a SimpleNamespace without modelslim_cache_layout, while the code path exercised by the test now reads that attribute, indicating a test/code mismatch introduced in the range bc47ea1aa1...87c3d9103c.",
+        "disconfirming": "No specific commit in the 59-commit range is identified as touching the attribute access or fixture."
+      },
+      "triage": "Inspect https://github.com/sgl-project/sglang/actions/runs/52254540360/job/161593614536 and compare the test fixture at commit 87c3d9103c with the backend code that evaluates modelslim_cache_layout.",
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52254540360/job/161593614536",
+        "https://github.com/sgl-project/sglang/compare/bc47ea1aa125e400342095b3cf0e6f550b9614f2...87c3d9103ca9e90efd28232bd8c1bda038586404",
+        "https://github.com/sgl-project/sglang/blob/87c3d9103ca9e90efd28232bd8c1bda038586404/test/registered/unit/npu/attention/test_npu_ascend_backend.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52164543901"
+      ]
+    },
+    "R6b87cc72": {
+      "title": "EPLB Qwen3-30B-A3B-w8a8 GSM8K accuracy below threshold",
+      "status": "First failure in run 52134850847 after five consecutive passes.",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "GSM8K accuracy dropped from the expected 0.86 to 0.82 on Qwen3-30B-A3B-w8a8, potentially from a model-path, quantization, or rebalancing change in the 101-commit range 5e7e60ed1a...699b344fc7, or from flaky evaluation conditions.",
+        "disconfirming": "No commit in the range is linked to this test, and a single accuracy measurement does not distinguish a code regression from evaluation noise."
+      },
+      "triage": "Recheck the job log in https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211 for evaluation warnings or retries, and inspect NPU/model changes in the range for Qwen3 or EPLB behavior.",
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211",
+        "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...699b344fc796b024ac3a96d2e6a167d23645d96d",
+        "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py",
+        "https://github.com/sgl-project/sglang/actions/runs/51972598113"
+      ]
+    },
+    "R9bfccee5": {
+      "title": "Kimi K3 32p GPQA accuracy test fails without detailed error",
+      "status": "First failure in run 52134850847 after five consecutive passes.",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "The test reported a generic script failure, so the underlying assertion or serving error is unknown; it occurred in the same nightly run and commit range as several other multi-node failures.",
+        "disconfirming": "No specific error message is available in the provided evidence to distinguish an accuracy regression from a launch or infrastructure failure."
+      },
+      "triage": "Extract the full test and server logs from https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161336051410 to determine whether accuracy, server startup, or request execution failed.",
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161336051410",
+        "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...699b344fc796b024ac3a96d2e6a167d23645d96d",
+        "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/accuracy/kimi_k3/test_npu_kimi_k3_w4a8_32p_gpqa.py",
+        "https://github.com/sgl-project/sglang/actions/runs/51972598113"
+      ]
+    },
+    "Rcd40d610": {
+      "title": "DeepSeek-V4-Pro PD-separated GPQA accuracy is zero",
+      "status": "Failed again in run 52134850847, its third consecutive nightly failure.",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "The zero accuracy suggests the PD-separated serving or request path produced no valid answers, possible due to a regression in PD separation or deployment changes between 6512f42f98 and 29b0d26f62 rather than a small accuracy drift.",
+        "disconfirming": "The provided evidence contains no server or request error details, and the commit range also contains many unrelated changes."
+      },
+      "triage": "Inspect the job log in https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161268437350 for prefill/decode startup or request failures, and compare with the last passing run 51621171189.",
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161268437350",
+        "https://github.com/sgl-project/sglang/compare/6512f42f98969fc425e662618e0898a4554a1ac6...29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+        "https://github.com/sgl-project/sglang/blob/29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c/test/registered/npu/accuracy/deepseek_v4_pro/test_npu_deepseek_v4_pro_0813_w4a8_1p1d_32p_gpqa.py",
+        "https://github.com/sgl-project/sglang/actions/runs/51621171189"
+      ]
+    }
+  },
+  "regroup": [],
+  "split": []
+}
