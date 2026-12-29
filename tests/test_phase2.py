@@ -106,3 +106,18 @@ def test_render_issue() -> None:
     assert "ci-monitor-job-clusters:v1" in md
     assert "No auto-rerun" in md
     assert "Dry-run" in md
+
+def test_suspect_prose_evidence_accepted() -> None:
+    good = json.loads(json.dumps(GOOD))
+    good["problems"]["R6b87cc72"]["suspect"] = {
+        "repo": "sgl-project/sglang",
+        "pr": 59149,
+        "sha": "dce7d11ff7638b62551a0adc62c8622ad0344a51",
+        "confidence": "LOW",
+        "evidence": "Touches NPU DeepSeek attention and enables SWR replay; merged between last pass and first fail.",
+    }
+    clean, report = validate_notes(good, FACTS)
+    assert "suspect" in clean["problems"]["R6b87cc72"]
+    assert report["dropped"] == []
+    assert clean["problems"]["R6b87cc72"]["suspect"]["evidence"].startswith("Touches NPU")
+

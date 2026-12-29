@@ -203,11 +203,10 @@ def validate_notes(notes: dict, facts: dict) -> tuple[dict, dict]:
                 reason = "suspect.pr missing/not int"
             elif not re.fullmatch(r"[0-9a-f]{40}", str(sus.get("sha") or "")):
                 reason = "suspect.sha must be 40-hex"
-            elif not _is_github(str(sus.get("evidence") or "")):
-                reason = "suspect evidence must be a GitHub URL"
-            elif not text.startswith(("http", "[")) and not re.search(r"https://github\.com/", text):
-                # keep; hypothesis can name a PR in prose with markdown link
-                pass
+            elif not str(sus.get("evidence") or "").strip():
+                reason = "suspect evidence text is required"
+            elif not ev:
+                reason = "suspect needs at least one GitHub evidence URL in the problem evidence"
             if reason:
                 report["dropped"].append(f"{pid}: suspect dropped ({reason})")
             else:

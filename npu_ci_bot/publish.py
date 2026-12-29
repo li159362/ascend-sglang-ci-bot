@@ -265,9 +265,75 @@ def publish(args: Any) -> int:
     export_dir = Path(args.export_dir)
     export_dir.mkdir(parents=True, exist_ok=True)
     ai_report = build_ai_report(facts, clean, issue_meta, model=args.model, validation=report)
+    # Read-only PR metadata enrichment (title/author/state) for Cause & Fix / PR author cards.
+    try:
+        meta = fetch_pr_metadata(ai_report.get("prs") or [], token=args.token if hasattr(args, "token") else None)
+        ai_report = enrich_ai_report(ai_report, meta)
+    except Exception:
+        pass
     (export_dir / f"ai-report-{day}.json").write_text(json.dumps(ai_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     index = write_report_index(export_dir)
     result = {"title": title, "issue": issue_meta, "no_publish": args.no_publish, "export": str(export_dir / f"ai-report-{day}.json"), "index": index}
     (out_dir / "publish-result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
+
+
+def fetch_pr_metadata(prs: list[dict], token: str | None = None) -> dict[tuple[str, int], dict]:
+    """Read-only GET of PR metadata (title/author/state) for the dashboard.
+
+    Only GET requests; no PR writes, comments or reruns. A failed lookup leaves
+    the PR as written by the agent (never invents metadata).
+    """
+    tok = token or _token()
+    session = requests.Session()
+    session.headers.update(
+        {
+            "Authorization": f"Bearer {tok}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "ascend-npu-ci-bot/phase3",
+        }
+    )
+    out: dict[tuple[str, int], dict] = {}
+    seen: set[tuple[str, int]] = set()
+    for pr in prs:
+        repo, num = pr.get("repo"), pr.get("number")
+        if not repo or not isinstance(num, int) or (repo, num) in seen:
+            continue
+        seen.add((repo, num))
+        try:
+            r = session.get(f"https://api.github.com/repos/{repo}/pulls/{num}", timeout=30)
+            if r.status_code != 200:
+                continue
+            d = r.json()
+            user = (d.get("user") or {}).get("login")
+            state = "merged" if d.get("merged_at") else str(d.get("state") or "open")
+            out[(repo, num)] = {
+                "title": d.get("title"),
+                "author": user,
+                "state": state,
+                "merged_at": d.get("merged_at"),
+                "url": d.get("html_url") or pr.get("url"),
+            }
+        except Exception:
+            continue
+    return out
+
+
+def enrich_ai_report(ai: dict, meta: dict[tuple[str, int], dict]) -> dict:
+    """Apply read-only PR metadata to ai.prs and rebuild the author board."""
+    by_author: dict[str, dict] = {}
+    for pr in ai.get("prs") or []:
+        m = meta.get((pr.get("repo"), pr.get("number")))
+        if m:
+            for k in ("title", "author", "state", "merged_at", "url"):
+                if m.get(k) is not None:
+                    pr[k] = m[k]
+        if pr.get("author"):
+            a = by_author.setdefault(pr["author"], {"author": pr["author"], "causes": [], "fixes": []})
+            (a["causes"] if pr.get("kind") in ("cause", "exposed") else a["fixes"]).append(
+                {"number": pr.get("number"), "title": pr.get("title"), "url": pr.get("url")}
+            )
+    ai["board"] = {"window": ai.get("board", {}).get("window") or f"report {ai.get('date')}", "authors": list(by_author.values())}
+    return ai
