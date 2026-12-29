@@ -1,0 +1,348 @@
+name: NPU CI AI automation (hourly change-triggered)
+
+# Hourly change-triggered automation for the two configured NPU workflows.
+#
+# The schedule is intentionally DISABLED for now: only workflow_dispatch/manual
+# runs are active.  Enable it by uncommenting the `schedule:` block below after
+# the secrets, state commit, and dashboard export have been verified.
+#
+#   schedule:
+#     - cron: "17 * * * *"   # hourly at :17 UTC; the script computes the Beijing day
+#
+# Safety: no auto-rerun, no workflow dispatch to sglang, no PR comments.  The
+# only writes are (a) the daily issue in the personal bot repo li159362/* and
+# (b) `.ci-state/automation.json` committed to this personal bot repo.  sglang
+# is read-only (optionally checked out read-only for deep analysis).
+
+"on":
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Run evidence+deep even if the day's signature is unchanged"
+        type: boolean
+        default: false
+      no_publish:
+        description: "Render/export artifacts only; do not write the issue or advance state"
+        type: boolean
+        default: false
+      day:
+        description: "Beijing date override YYYY-MM-DD (default: current Beijing day)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write      # commit .ci-state/automation.json to this personal bot repo only
+  issues: write        # daily issue in this personal bot repo only
+  pull-requests: read  # read-only PR metadata enrichment
+
+concurrency:
+  group: npu-ci-ai-automation
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"
+  VOLC_MODEL: "火山AI网关/dashscope/deepseek-v4.1-flash"
+  STATE_PATH: ".ci-state/automation.json"
+
+jobs:
+  prepare:
+    name: Collect facts and detect change
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.prepare.outputs.changed }}
+      reportable: ${{ steps.prepare.outputs.reportable }}
+      day: ${{ steps.prepare.outputs.day }}
+      signature: ${{ steps.prepare.outputs.signature }}
+      deep_needed: ${{ steps.prepare.outputs.deep_needed }}
+      deep_needed_count: ${{ steps.prepare.outputs.deep_needed_count }}
+      deep_matrix: ${{ steps.prepare.outputs.deep_matrix }}
+      merge_needed: ${{ steps.prepare.outputs.merge_needed }}
+      reason: ${{ steps.prepare.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install bot dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Collect both workflows' day runs (incl. in-progress) and detect change
+        id: prepare
+        env:
+          INPUT_DAY: ${{ inputs.day }}
+          INPUT_FORCE: ${{ inputs.force }}
+          GITHUB_TOKEN: ${{ secrets.SGLANG_READ_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/prepare
+          args=(--state "$STATE_PATH" --state-out out/prepare/state-prepared.json --facts-out out/prepare/day-facts.json --decision-out out/prepare/decision.json --github-output "$GITHUB_OUTPUT")
+          if [ -n "$INPUT_DAY" ]; then args+=(--day "$INPUT_DAY"); fi
+          if [ "$INPUT_FORCE" = "true" ]; then args+=(--force); fi
+          python -m npu_ci_bot.cli automation prepare "${args[@]}"
+
+      - name: Upload prepared facts/state/decision
+        uses: actions/upload-artifact@v4
+        with:
+          name: automation-prepare
+          path: out/prepare
+          if-no-files-found: ignore
+
+  evidence:
+    name: Evidence-only notes and publish
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install bot dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download prepared facts/state/decision
+        uses: actions/download-artifact@v4
+        with:
+          name: automation-prepare
+          path: out/prepare
+
+      - name: Require Volcano secrets for OpenCode
+        env:
+          VOLC_API_KEY: ${{ secrets.VOLC_API_KEY }}
+          VOLC_BASE_URL: ${{ secrets.VOLC_BASE_URL }}
+        run: |
+          if [ -z "${VOLC_API_KEY:-}" ] || [ -z "${VOLC_BASE_URL:-}" ]; then
+            echo "::error::VOLC_API_KEY and VOLC_BASE_URL repository secrets are required for OpenCode"
+            exit 1
+          fi
+
+      - name: Evidence-only OpenCode notes + publish (quick pass)
+        env:
+          VOLC_API_KEY: ${{ secrets.VOLC_API_KEY }}
+          VOLC_BASE_URL: ${{ secrets.VOLC_BASE_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_NO_PUBLISH: ${{ inputs.no_publish }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/evidence out/export
+          args=(--facts out/prepare/day-facts.json --decision out/prepare/decision.json --state out/prepare/state-prepared.json --state-out out/evidence/state-evidence.json --out-dir out/evidence --export-dir out/export --model "$VOLC_MODEL")
+          if [ "$INPUT_NO_PUBLISH" = "true" ]; then args+=(--no-publish); fi
+          python -m npu_ci_bot.cli automation evidence "${args[@]}"
+
+      - name: Upload evidence notes/state
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence
+          path: out/evidence
+          if-no-files-found: error
+
+      - name: Upload evidence dashboard export
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-export-evidence
+          path: out/export
+          if-no-files-found: error
+
+  deep:
+    name: Deep analysis (${{ matrix.problem_id }})
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true' && needs.prepare.outputs.deep_needed == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.deep_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Read-only SGLang checkout (code/commits for deep analysis; no credentials persisted)
+        uses: actions/checkout@v4
+        with:
+          repository: sgl-project/sglang
+          path: sglang-readonly
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          token: ${{ secrets.SGLANG_READ_TOKEN || github.token }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install bot dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download prepared facts
+        uses: actions/download-artifact@v4
+        with:
+          name: automation-prepare
+          path: out/prepare
+
+      - name: Require Volcano secrets for OpenCode
+        env:
+          VOLC_API_KEY: ${{ secrets.VOLC_API_KEY }}
+          VOLC_BASE_URL: ${{ secrets.VOLC_BASE_URL }}
+        run: |
+          if [ -z "${VOLC_API_KEY:-}" ] || [ -z "${VOLC_BASE_URL:-}" ]; then
+            echo "::error::VOLC_API_KEY and VOLC_BASE_URL repository secrets are required for OpenCode"
+            exit 1
+          fi
+
+      - name: Deep analysis for ${{ matrix.problem_id }} (no artificial time/token cap)
+        id: deep
+        continue-on-error: true
+        env:
+          VOLC_API_KEY: ${{ secrets.VOLC_API_KEY }}
+          VOLC_BASE_URL: ${{ secrets.VOLC_BASE_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p "out/deep/${{ matrix.problem_id }}"
+          python -m npu_ci_bot.cli automation deep \
+            --facts out/prepare/day-facts.json \
+            --problem-id "${{ matrix.problem_id }}" \
+            --repo-dir sglang-readonly \
+            --out-dir "out/deep/${{ matrix.problem_id }}" \
+            --model "$VOLC_MODEL" \
+            --timeout 0
+
+      - name: Upload deep candidate for ${{ matrix.problem_id }}
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deep-${{ matrix.problem_id }}
+          path: out/deep/${{ matrix.problem_id }}
+          if-no-files-found: ignore
+
+  merge:
+    name: Merge deep candidates, timeline-gate, publish
+    needs: [prepare, evidence, deep]
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.changed == 'true' && needs.prepare.outputs.merge_needed == 'true' && needs.evidence.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install bot dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download prepared facts/state/decision
+        uses: actions/download-artifact@v4
+        with:
+          name: automation-prepare
+          path: out/prepare
+
+      - name: Download evidence notes
+        uses: actions/download-artifact@v4
+        with:
+          name: evidence
+          path: out/evidence
+
+      - name: Download all deep candidates
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: deep-*
+          path: out/deep
+          merge-multiple: true
+
+      - name: Merge candidates into evidence notes + timeline gate + publish/export
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_NO_PUBLISH: ${{ inputs.no_publish }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/merge out/export
+          args=(--facts out/prepare/day-facts.json --decision out/prepare/decision.json --state out/prepare/state-prepared.json --state-out out/merge/state-final.json --evidence-notes out/evidence/notes.raw.json --deep-dir out/deep --out-dir out/merge --export-dir out/export --model "$VOLC_MODEL")
+          if [ "$INPUT_NO_PUBLISH" = "true" ]; then args+=(--no-publish); fi
+          python -m npu_ci_bot.cli automation merge "${args[@]}"
+
+      - name: Upload merged notes/state/report
+        uses: actions/upload-artifact@v4
+        with:
+          name: automation-final
+          path: out/merge
+          if-no-files-found: error
+
+      - name: Upload merged dashboard export
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-export-final
+          path: out/export
+          if-no-files-found: error
+
+  finalize:
+    name: Commit automation state (personal bot repo only)
+    needs: [prepare, evidence, deep, merge]
+    if: always() && needs.prepare.result == 'success' && inputs.no_publish != true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install bot dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download final state (merge succeeded)
+        if: needs.merge.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: automation-final
+          path: out/final
+
+      - name: Download evidence state (merge skipped/failed, evidence succeeded)
+        if: needs.merge.result != 'success' && needs.evidence.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: evidence
+          path: out/evidence-dl
+
+      - name: Download prepared state (fallback / unchanged)
+        if: needs.merge.result != 'success' && needs.evidence.result != 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: automation-prepare
+          path: out/prepare-dl
+
+      - name: Pick state artifact
+        id: pick
+        run: |
+          set -euo pipefail
+          if [ -f out/final/state-final.json ]; then
+            echo "state_file=out/final/state-final.json" >> "$GITHUB_OUTPUT"
+          elif [ -f out/evidence-dl/state-evidence.json ]; then
+            echo "state_file=out/evidence-dl/state-evidence.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "state_file=out/prepare-dl/state-prepared.json" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: "Commit only .ci-state/automation.json (guarded: li159362/ascend-sglang-ci-bot only)"
+        run: python -m npu_ci_bot.cli automation state-commit --state "${{ steps.pick.outputs.state_file }}" --repo-dir .

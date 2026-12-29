@@ -1,0 +1,109 @@
+{
+  "day": {
+    "status": "RED",
+    "since_last": [],
+    "new": "3 new nightly failures (HiCache mooncake hit-rate, kimi_k3 prefill, glm_5_3 DCP GPQA) plus 2 persistent failures (kimi_k3 decode-prefix latency and deepseek_v4_pro GPQA accuracy 0.0).",
+    "better": "nightly-pr-test-npu.yml run 52375616178 succeeded with 0 failed jobs.",
+    "more": [
+      "deepseek_v4_pro GPQA reports 0.0 accuracy on 4 consecutive nights since 2026-12-26",
+      "kimi_k3 decode-prefix latency is 72.3 vs threshold 31.0 on 4 consecutive nights since 2026-12-26"
+    ],
+    "ask": [
+      "Inspect the deepseek_v4_pro GPQA job log to see why accuracy is exactly 0.0 (https://github.com/sgl-project/sglang/actions/runs/52332886488/job/161934431332).",
+      "Bisect the 92-commit range 6512f42f98...29b0d26f62 for the kimi_k3 decode-prefix latency regression (https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162150092181).",
+      "Check the new kimi_k3 prefill and glm_5_3 DCP GPQA job logs for script-level errors and whether they rerun clean (https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162134269286)."
+    ],
+    "workflows": {
+      "nightly-test-npu.yml": "run 52332886488 failed with 5 failed jobs on hardware=a3",
+      "nightly-pr-test-npu.yml": "run 52375616178 succeeded"
+    }
+  },
+  "problems": {
+    "R1d940b06": {
+      "title": "HiCache mooncake 16p benchmark only completed 95 of 96 requests",
+      "status": "first seen today, 1 of last 6 runs",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "One of 96 benchmark requests failed in the multi-node HiCache mooncake run; the assertion fires on a single-request shortfall, which is consistent with a transient request error rather than a deterministic regression.",
+        "disconfirming": "All prior recorded runs passed, and the 105-commit range cannot be ruled out for a real change affecting one request."
+      },
+      "triage": "Open the job log for the failed request and check for a timeout or server-side error; rerun to see if 95/96 reproduces.",
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162174320313",
+        "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...c986253d154ce5ef53346d18f13163242b45aa61",
+        "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/test/registered/npu/basic_function/HiCache/mooncake/test_npu_glm_5_3_flash_w8a8_1p1d_16p_mooncake.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847"
+      ]
+    },
+    "R26166e8d": {
+      "title": "kimi_k3 32p decode-prefix latency above threshold on four consecutive nights",
+      "status": "fails in 4 consecutive nights since 2026-12-26",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "Latency is 72.3 against a 31.0 limit; the regression appeared between run 51621171189 and run 51811787384 across the 92-commit range 6512f42f98...29b0d26f62, which includes NPU attention changes (e.g. https://github.com/sgl-project/sglang/commit/c071695923e3a027270fa4c5f9a68468b473e215) but none verified to touch this test path.",
+        "disconfirming": "The persistence over 4 nights argues against pure flakiness, but no commit in the range has been shown to affect kimi_k3 decode-prefix performance."
+      },
+      "triage": "Bisect the 6512f42f98...29b0d26f62 range against this benchmark and review NPU attention/quant changes in that window.",
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162150092181",
+        "https://github.com/sgl-project/sglang/compare/6512f42f98969fc425e662618e0898a4554a1ac6...29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+        "https://github.com/sgl-project/sglang/blob/29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py",
+        "https://github.com/sgl-project/sglang/actions/runs/51621171189"
+      ]
+    },
+    "R78b74b3a": {
+      "title": "kimi_k3 32p prefill test script failed on first nightly run",
+      "status": "first seen today, prior 5 runs passed",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "The job only reports a generic script/test FAILED; the quoted evidence does not include the underlying assertion, so the failing step inside the test is unknown.",
+        "disconfirming": "The 105-commit range between last pass and first fail has not been checked for changes affecting this test."
+      },
+      "triage": "Read the full job log to find the concrete assertion or server error in test_npu_kimi_k3_w4a8_32p_mix_in128k_out1_prefill before attributing a cause.",
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162134269286",
+        "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...c986253d154ce5ef53346d18f13163242b45aa61",
+        "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1_prefill.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847"
+      ],
+      "fix": {
+        "repo": "sgl-project/sglang",
+        "pr": 62322
+      }
+    },
+    "Rcd40d610": {
+      "title": "deepseek_v4_pro GPQA accuracy reports 0.0 on four consecutive nights",
+      "status": "fails in 4 consecutive nights since 2026-12-26",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "GPQA accuracy is exactly 0.0 against a >=0.9108 threshold, which suggests the evaluation produced no scored answers (e.g. request/server failure) rather than degraded accuracy; the first fail falls in the 92-commit range 6512f42f98...29b0d26f62.",
+        "disconfirming": "0.0 could also reflect a broken answer parser or dataset path rather than the PD-disaggregated serving stack; the evidence quotes only the assertion, not the log."
+      },
+      "triage": "Inspect the job log for request errors or empty model outputs and check whether the GPQA dataset/parser produced any scored samples.",
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/161934431332",
+        "https://github.com/sgl-project/sglang/compare/6512f42f98969fc425e662618e0898a4554a1ac6...29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+        "https://github.com/sgl-project/sglang/blob/29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c/test/registered/npu/accuracy/deepseek_v4_pro/test_npu_deepseek_v4_pro_0813_w4a8_1p1d_32p_gpqa.py",
+        "https://github.com/sgl-project/sglang/actions/runs/51621171189"
+      ]
+    },
+    "Rde9dfa11": {
+      "title": "glm_5_3 32p DCP GPQA job failed on first run after last pass",
+      "status": "first seen today; odd-day job previously passed on 2026-12-27",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "The job reports only a generic script/test FAILED; the underlying assertion is not in the quoted evidence, and the odd-day schedule gives sparse history.",
+        "disconfirming": "The 206-commit range 5e7e60ed1a...c986253d15 contains NPU changes but none verified against this test."
+      },
+      "triage": "Open the job log to identify the actual failure inside test_npu_glm_5_3_w8a8_1p1d_32p_dcp_gpqa and confirm it is not an infrastructure error.",
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162013462477",
+        "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...c986253d154ce5ef53346d18f13163242b45aa61",
+        "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_dcp_gpqa.py",
+        "https://github.com/sgl-project/sglang/actions/runs/51972598113"
+      ]
+    }
+  },
+  "regroup": [],
+  "split": []
+}

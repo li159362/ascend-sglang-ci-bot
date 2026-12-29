@@ -77,6 +77,7 @@ def _run_fact(run: dict, workflow: WorkflowConfig) -> dict:
         "created_at": run.get("created_at"),
         "conclusion": run.get("conclusion"),
         "status": run.get("status"),
+        "run_attempt": run.get("run_attempt"),
         "html_url": run.get("html_url"),
     }
 

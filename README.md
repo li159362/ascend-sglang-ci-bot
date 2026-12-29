@@ -58,3 +58,7 @@ NPU only. Do not add NVIDIA pipelines. Source repo: upstream `sgl-project/sglang
 - AMD flow diagram (dashboard repo): `docs/design/amd-analysis-flow.png`
 - AMD prompts: <https://github.com/bingxche/sglang-ci-bot/tree/main/agent>
 - Dashboard: <https://li159362.github.io/ascend-sglang-ci-dashboard/>
+
+## AI automation (2026-12-29)
+
+See [docs/ai-automation.md](docs/ai-automation.md): hourly change-triggered `.github/workflows/npu-ci-ai-automation.yml` (schedule disabled; manual dispatch), evidence-first + per-problem deep merge + timeline gate, read-only PR/issue-comment metadata, secrets `VOLC_API_KEY`/`VOLC_BASE_URL` (optional `SGLANG_READ_TOKEN`). No auto-rerun/PR comments/sglang writes. Current issues #1/#2 remain evidence-only until the workflow is enabled and verified.

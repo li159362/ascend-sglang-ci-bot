@@ -4,13 +4,13 @@
     "number": 1,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/1",
     "state": "open",
-    "updated_at": "2026-12-29T06:34:06Z"
+    "updated_at": "2026-12-29T10:01:15Z"
   },
   "no_publish": false,
   "export": "phase3\\export\\ai-report-2026-12-28.json",
   "index": {
     "available": true,
-    "generated_at": "2026-12-29T06:42:03Z",
+    "generated_at": "2026-12-29T10:01:16Z",
     "dates": [
       "2026-12-29",
       "2026-12-28"
@@ -30,8 +30,17 @@
         "number": 1,
         "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/1",
         "status": "open",
-        "updated_at": "2026-12-29T06:34:06Z"
+        "updated_at": "2026-12-29T10:01:15Z"
       }
     ]
-  }
+  },
+  "issue_comments": {
+    "total": 0,
+    "included": 0,
+    "excluded_bot": 0,
+    "excluded_bot_logins": [],
+    "issue_number": 1,
+    "include_bots": false
+  },
+  "comments_error": null
 }

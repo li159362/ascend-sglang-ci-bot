@@ -17,12 +17,18 @@ def day_bounds_utc(day: str) -> tuple[datetime, datetime]:
     return start_local.astimezone(timezone.utc), (start_local + timedelta(days=1)).astimezone(timezone.utc)
 
 
-def runs_in_day(gh, workflow: WorkflowConfig, day: str) -> list[dict]:
+def runs_in_day(gh, workflow: WorkflowConfig, day: str, *, include_in_progress: bool = False) -> list[dict]:
+    """Runs created inside the Beijing day; by default only completed runs.
+
+    ``include_in_progress=True`` includes queued/in-progress runs so hourly
+    automation can publish explicitly-marked partial snapshots and later update
+    them when the run completes.
+    """
     start, end = day_bounds_utc(day)
     runs = gh.workflow_runs(workflow.api_name, event=workflow.event, branch=workflow.branch, per_page=50)
     out = []
     for r in runs:
-        if r.get("status") != "completed":
+        if not include_in_progress and r.get("status") != "completed":
             continue
         created = parse_created(r.get("created_at"))
         if created is None or not (start <= created < end):
@@ -124,6 +130,7 @@ def merge_day_facts(day: str, run_items: list[tuple[WorkflowConfig, dict]]) -> d
     primary = next((r for r in all_runs if r.get("conclusion") in ("failure", "timed_out")), all_runs[0] if all_runs else {})
     merged_problems = sorted(problems.values(), key=lambda p: (0 if p.get("kind") == "test" else 1, p["id"]))
     failed_jobs = sum(w.get("failed_jobs", 0) for w in wf_list)
+    in_progress_runs = [dict(r) for r in all_runs if r.get("status") and r.get("status") != "completed"]
     return {
         "schema_version": "day-facts-v1",
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -152,19 +159,26 @@ def merge_day_facts(day: str, run_items: list[tuple[WorkflowConfig, dict]]) -> d
             "infra_problems": sum(1 for p in merged_problems if p.get("kind") == "infra"),
             "runs": len(all_runs),
             "workflows": len(wf_list),
+            "in_progress_runs": len(in_progress_runs),
             "problem_status": {s: sum(1 for p in merged_problems if p.get("status") == s) for s in sorted({p.get("status") for p in merged_problems})},
         },
+        "partial": bool(in_progress_runs),
+        "in_progress_runs": in_progress_runs,
         "warnings": sorted(warnings),
         "sources": sorted(sources),
     }
 
 
-def build_day(cfg: ScopeConfig, gh, day: str, *, history_runs: int = 6, max_history_logs: int = 12, workflows: list[WorkflowConfig] | None = None) -> dict:
-    """Fetch all completed scheduled/main runs for a Beijing day across configured workflows."""
+def build_day(cfg: ScopeConfig, gh, day: str, *, history_runs: int = 6, max_history_logs: int = 12, workflows: list[WorkflowConfig] | None = None, include_in_progress: bool = False) -> dict:
+    """Fetch scheduled/main runs for a Beijing day across configured workflows.
+
+    By default only completed runs are collected (backfill/daily reports).
+    ``include_in_progress=True`` is used by hourly automation for partial reports.
+    """
     wfs = workflows or list(cfg.workflows)
     items: list[tuple[WorkflowConfig, dict]] = []
     for wf in wfs:
-        runs = runs_in_day(gh, wf, day)
+        runs = runs_in_day(gh, wf, day, include_in_progress=include_in_progress)
         for run in runs:
             builder = FactsBuilder(cfg, gh, history_runs=history_runs, max_history_logs=max_history_logs)
             facts = builder.build(wf, int(run["id"]))

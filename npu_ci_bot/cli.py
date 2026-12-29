@@ -8,10 +8,20 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .automation import (
+    STATE_PATH,
+    AutomationError,
+    commit_state,
+    evidence_automation,
+    merge_automation,
+    prepare_automation,
+)
 from .config import ConfigError, load_config
+from .deep import DeepAnalysisError, run_deep_analysis
 from .facts import FactsBuilder, iso
 from .github import GitHub, GitHubError
 from .day import build_day
+from .opencode_runtime import DEFAULT_MODEL, OpenCodeConfigError
 from .publish import PublishError, publish as publish_cmd
 from .phase2 import (
     build_context,
@@ -117,6 +127,173 @@ def cmd_draft(args: argparse.Namespace) -> int:
     return 1 if report["errors"] else 0
 
 
+def _load_json(path: str | None, default: dict | None = None) -> dict:
+    if not path:
+        return {} if default is None else default
+    p = Path(path)
+    if not p.exists():
+        return {} if default is None else default
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def cmd_automation_prepare(args: argparse.Namespace) -> int:
+    cfg = load_config(args.config)
+    gh = GitHub(cfg.repo, token=args.token, cache_dir=Path(cfg.cache_dir))
+    decision = prepare_automation(
+        cfg,
+        gh,
+        state_path=args.state,
+        state_out=args.state_out,
+        facts_out=args.facts_out,
+        decision_out=args.decision_out,
+        github_output=args.github_output,
+        day=args.day or None,
+        now=args.now or None,
+        force=bool(args.force),
+    )
+    public = {k: decision.get(k) for k in (
+        "day", "changed", "reportable", "reason", "signature", "deep_needed",
+        "deep_needed_count", "merge_needed", "in_progress_runs", "completed_runs",
+        "facts_out", "state_out",
+    )}
+    print(json.dumps(public, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_automation_evidence(args: argparse.Namespace) -> int:
+    facts = json.loads(Path(args.facts).read_text(encoding="utf-8"))
+    state = _load_json(args.state)
+    decision = _load_json(args.decision) if args.decision else None
+    result = evidence_automation(
+        facts,
+        state,
+        out_dir=args.out_dir,
+        export_dir=args.export_dir,
+        decision=decision,
+        state_out=args.state_out,
+        model=args.model,
+        opencode_cmd=args.opencode_cmd,
+        timeout=None if args.timeout is None or int(args.timeout) <= 0 else int(args.timeout),
+        repo=args.repo,
+        label=args.label,
+        no_publish=bool(args.no_publish),
+        token=args.token,
+        repo_dir=args.repo_dir,
+    )
+    public = {k: result.get(k) for k in (
+        "stage", "generated", "fallback", "fallback_reason", "merge_needed",
+        "issue", "export", "state_out", "no_publish", "validation",
+    )}
+    print(json.dumps(public, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_automation_deep(args: argparse.Namespace) -> int:
+    import concurrent.futures
+
+    facts = json.loads(Path(args.facts).read_text(encoding="utf-8"))
+    known = [p["id"] for p in facts.get("problems") or []]
+    pids = list(args.problem_id or known)
+    if not pids:
+        print("no problems to analyze (facts contain no failed jobs)")
+        return 0
+    missing = [pid for pid in pids if pid not in known]
+    if missing:
+        raise DeepAnalysisError(f"unknown problem id(s): {', '.join(missing)}")
+    out_root = Path(args.out_dir)
+    out_root.mkdir(parents=True, exist_ok=True)
+    timeout = None if args.timeout is None or int(args.timeout) <= 0 else int(args.timeout)
+    # A single problem (matrix job) writes directly to --out-dir; a multi-problem
+    # run uses one subdirectory per problem so .ci-context does not collide.
+    single = bool(args.problem_id) and len(pids) == 1
+
+    def _one(pid: str) -> dict:
+        out = out_root if single else out_root / pid
+        return run_deep_analysis(
+            facts,
+            pid,
+            out,
+            model=args.model,
+            opencode_cmd=args.opencode_cmd,
+            timeout=timeout,
+            repo_dir=args.repo_dir,
+        )
+
+    results: list[dict] = []
+    errors: list[dict] = []
+    parallel = max(1, int(args.parallel or 1))
+    if parallel == 1 or len(pids) == 1:
+        for pid in pids:
+            try:
+                results.append(_one(pid))
+            except Exception as exc:
+                errors.append({"problem_id": pid, "error": str(exc)[:500]})
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(parallel, len(pids))) as pool:
+            futures = {pool.submit(_one, pid): pid for pid in pids}
+            for fut in concurrent.futures.as_completed(futures):
+                pid = futures[fut]
+                try:
+                    results.append(fut.result())
+                except Exception as exc:
+                    errors.append({"problem_id": pid, "error": str(exc)[:500]})
+    results.sort(key=lambda r: r["problem_id"])
+    summary = {
+        "stage": "deep",
+        "model": args.model,
+        "requested": pids,
+        "completed": [r["problem_id"] for r in results],
+        "failed": errors,
+        "files": [r["candidate_path"] for r in results],
+        "parallel": parallel,
+        "timeout_seconds": timeout,
+    }
+    (out_root / "deep-report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 1 if errors else 0
+
+
+def cmd_automation_merge(args: argparse.Namespace) -> int:
+    facts = json.loads(Path(args.facts).read_text(encoding="utf-8"))
+    state = _load_json(args.state)
+    decision = _load_json(args.decision) if args.decision else None
+    evidence_notes = json.loads(Path(args.evidence_notes).read_text(encoding="utf-8"))
+    result = merge_automation(
+        facts,
+        state,
+        evidence_notes=evidence_notes,
+        deep_dir=args.deep_dir,
+        out_dir=args.out_dir,
+        export_dir=args.export_dir,
+        decision=decision,
+        state_out=args.state_out,
+        model=args.model,
+        repo=args.repo,
+        label=args.label,
+        no_publish=bool(args.no_publish),
+        token=args.token,
+        repo_dir=args.repo_dir,
+    )
+    public = {k: result.get(k) for k in (
+        "stage", "candidates", "selection", "issue", "export", "state_out",
+        "no_publish", "validation",
+    )}
+    print(json.dumps(public, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_automation_state_commit(args: argparse.Namespace) -> int:
+    result = commit_state(
+        args.state,
+        args.repo_dir,
+        dry_run=bool(args.dry_run),
+        allowed_owner=args.allowed_owner,
+        allowed_repo=args.allowed_repo,
+    )
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="npu-ci-bot", description="Ascend NPU CI facts + dry-run notes (read-only; no issue publishing)")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -134,7 +311,7 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("draft", help="Phase 2 dry-run: facts -> context -> OpenCode notes -> validation -> local issue Markdown")
     d.add_argument("--facts", required=True, help="facts JSON from `facts`")
     d.add_argument("--out-dir", required=True)
-    d.add_argument("--model", default="deepseek/deepseek-v4-pro")
+    d.add_argument("--model", default=DEFAULT_MODEL)
     d.add_argument("--opencode-cmd", default="opencode")
     d.add_argument("--timeout", type=int, default=900)
     d.add_argument("--no-run", action="store_true", help="reuse out-dir/notes.json instead of invoking OpenCode")
@@ -156,16 +333,87 @@ def main(argv: list[str] | None = None) -> int:
     pub.add_argument("--notes", required=True)
     pub.add_argument("--repo", default="li159362/ascend-sglang-ci-bot")
     pub.add_argument("--label", default="ci-monitor")
-    pub.add_argument("--model", default="opencode/deepseek-v4.1-flash-free")
+    pub.add_argument("--model", default=DEFAULT_MODEL)
+    pub.add_argument("--token", default=None)
+    pub.add_argument("--repo-dir", default=None, help="optional read-only local SGLang checkout for suspect timeline verification")
     pub.add_argument("--out-dir", required=True)
     pub.add_argument("--export-dir", required=True)
     pub.add_argument("--no-publish", action="store_true", help="render/export only; do not create/update the GitHub issue")
     pub.set_defaults(func=lambda a: publish_cmd(a))
 
+    auto = sub.add_parser("automation", help="Hourly change-triggered automation (prepare/evidence/deep/merge/state-commit)")
+    asub = auto.add_subparsers(dest="automation_command", required=True)
+
+    ap = asub.add_parser("prepare", help="Collect both workflows' day runs (incl. in-progress), detect changes, update facts/state only")
+    ap.add_argument("--config", default=None)
+    ap.add_argument("--state", default=STATE_PATH)
+    ap.add_argument("--state-out", default=None)
+    ap.add_argument("--facts-out", default=None)
+    ap.add_argument("--decision-out", default=None)
+    ap.add_argument("--github-output", default=None)
+    ap.add_argument("--day", default=None, help="Beijing date YYYY-MM-DD (default: current Beijing day)")
+    ap.add_argument("--now", default=None, help="ISO timestamp override (tests/manual)")
+    ap.add_argument("--force", action="store_true", help="Run AI even when signature is unchanged")
+    ap.add_argument("--token", default=None)
+    ap.set_defaults(func=cmd_automation_prepare)
+
+    ae = asub.add_parser("evidence", help="Evidence-only pass: quick OpenCode notes + publish; facts-only fallback")
+    ae.add_argument("--facts", required=True)
+    ae.add_argument("--state", required=True)
+    ae.add_argument("--state-out", default=None)
+    ae.add_argument("--decision", default=None)
+    ae.add_argument("--out-dir", required=True)
+    ae.add_argument("--export-dir", required=True)
+    ae.add_argument("--repo", default="li159362/ascend-sglang-ci-bot")
+    ae.add_argument("--label", default="ci-monitor")
+    ae.add_argument("--model", default=DEFAULT_MODEL)
+    ae.add_argument("--opencode-cmd", default="opencode")
+    ae.add_argument("--timeout", type=int, default=900, help="evidence pass timeout seconds; <=0 means no explicit timeout")
+    ae.add_argument("--no-publish", action="store_true")
+    ae.add_argument("--token", default=None)
+    ae.add_argument("--repo-dir", default=None)
+    ae.set_defaults(func=cmd_automation_evidence)
+
+    ad = asub.add_parser("deep", help="Deep analysis pass (per problem; parallel or matrix); read-only SGLang access")
+    ad.add_argument("--facts", required=True)
+    ad.add_argument("--problem-id", action="append", default=None, help="problem id (repeatable; default: all)")
+    ad.add_argument("--out-dir", required=True)
+    ad.add_argument("--model", default=DEFAULT_MODEL)
+    ad.add_argument("--opencode-cmd", default="opencode")
+    ad.add_argument("--timeout", type=int, default=0, help="seconds; 0/negative = no explicit time cap (default)")
+    ad.add_argument("--parallel", type=int, default=4)
+    ad.add_argument("--repo-dir", default=None, help="read-only local SGLang checkout")
+    ad.set_defaults(func=cmd_automation_deep)
+
+    am = asub.add_parser("merge", help="Merge deep candidates into evidence notes, timeline-gate, publish/export")
+    am.add_argument("--facts", required=True)
+    am.add_argument("--state", required=True)
+    am.add_argument("--state-out", default=None)
+    am.add_argument("--decision", default=None)
+    am.add_argument("--evidence-notes", required=True)
+    am.add_argument("--deep-dir", default=None)
+    am.add_argument("--out-dir", required=True)
+    am.add_argument("--export-dir", required=True)
+    am.add_argument("--repo", default="li159362/ascend-sglang-ci-bot")
+    am.add_argument("--label", default="ci-monitor")
+    am.add_argument("--model", default=DEFAULT_MODEL)
+    am.add_argument("--no-publish", action="store_true")
+    am.add_argument("--token", default=None)
+    am.add_argument("--repo-dir", default=None)
+    am.set_defaults(func=cmd_automation_merge)
+
+    ac = asub.add_parser("state-commit", help="Commit only .ci-state/automation.json to the personal bot repo (guarded)")
+    ac.add_argument("--state", default=STATE_PATH)
+    ac.add_argument("--repo-dir", default=".")
+    ac.add_argument("--dry-run", action="store_true")
+    ac.add_argument("--allowed-owner", default="li159362")
+    ac.add_argument("--allowed-repo", default="ascend-sglang-ci-bot")
+    ac.set_defaults(func=cmd_automation_state_commit)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (ConfigError, GitHubError, PublishError) as exc:
+    except (ConfigError, GitHubError, PublishError, AutomationError, DeepAnalysisError, OpenCodeConfigError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
