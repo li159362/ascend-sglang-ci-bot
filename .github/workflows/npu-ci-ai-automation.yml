@@ -7,7 +7,7 @@ name: NPU CI AI automation (hourly change-triggered)
 # the secrets, state commit, and dashboard export have been verified.
 #
 #   schedule:
-#     - cron: "17 * * * *"   # hourly at :17 UTC; the script computes the Beijing day
+#     - cron: "0 * * * *"   # hourly at :00 UTC; the script computes the Beijing day
 #
 # Safety: no auto-rerun, no workflow dispatch to sglang, no PR comments.  The
 # only writes are (a) the daily issue in the personal bot repo li159362/* and

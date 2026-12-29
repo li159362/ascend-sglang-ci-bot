@@ -136,7 +136,7 @@ The workflow is **dispatch-only** today. In
 "on":
   workflow_dispatch: { ... }
 # schedule:
-#   - cron: "17 * * * *"   # hourly; script computes the Beijing day
+#   - cron: "0 * * * *"   # hourly; script computes the Beijing day
 ```
 
 To enable hourly automation:
@@ -155,7 +155,7 @@ To enable hourly automation:
      `{env:VOLC_BASE_URL}` in the generated provider config (see caveat below);
    - verify the dashboard picks up `dashboard-export-final` (or
      `dashboard-export-evidence`).
-3. Uncomment the `schedule:` block (`17 * * * *`) and commit it. Keep
+3. Uncomment the `schedule:` block (`0 * * * *`) and commit it. Keep
    `workflow_dispatch`; `force` reruns AI on unchanged facts, `no_publish`
    renders/exports only, `day` overrides the Beijing date.
 4. Permissions are scoped: `contents: write`, `issues: write`,
@@ -326,7 +326,7 @@ Add `--no-publish` to `evidence`/`merge` for export-only runs. Existing
   and no GitHub tokens; temp config was removed; output contained no secrets;
   `state-commit --dry-run` was a guarded no-op on an unchanged state.
 - `tests/test_workflow_yaml.py` parses the YAML and asserts: only
-  `workflow_dispatch` active, commented `cron: "17 * * * *"`, scoped
+  `workflow_dispatch` active, commented `cron: "0 * * * *"`, scoped
   permissions, matrix/deep read-only checkout, no rerun/dispatch/comment write
   commands, guarded state commit.
 

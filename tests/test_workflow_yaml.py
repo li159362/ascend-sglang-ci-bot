@@ -30,7 +30,7 @@ def test_yaml_is_valid_and_only_manual_trigger_is_active() -> None:
 
     # Commented schedule is ready to enable; no active cron.
     assert "#   schedule:" in raw
-    assert '#     - cron: "17 * * * *"' in raw
+    assert '#     - cron: "0 * * * *"' in raw
     inputs = triggers["workflow_dispatch"]["inputs"]
     assert {"force", "no_publish", "day"} <= set(inputs)
 
