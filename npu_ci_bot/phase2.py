@@ -255,6 +255,9 @@ def render_issue(facts: dict, notes: dict, validation: dict, *, issue_number: in
     out.append(f"# Daily Cross-Workflow Summary — {day}")
     out.append("")
     out.append(f"**Snapshot**: facts from `{facts.get('scope', {}).get('workflow')}` run {run.get('id')} (commit `{(run.get('head_sha') or '')[:10]}`) · notes from OpenCode{(' (`' + model + '`)') if model else ''} · only completed scheduled/main runs · no auto-rerun")
+    if run.get("status") and run.get("status") != "completed":
+        out.append("")
+        out.append(f"> **Partial**: run {run.get('id')} is still `{run.get('status')}`; only completed jobs/failures are included. This report will be updated when the run completes.")
     out.append("")
     out.append("## TL;DR")
     out.append(f"{emoji} {status} · **{len(fact_problems)} problems** · notes cover **{len(day_problems)}**")

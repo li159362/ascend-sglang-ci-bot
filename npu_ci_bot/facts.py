@@ -417,7 +417,8 @@ class FactsBuilder:
         for p in problems:
             file = p["files"][0]
             fn = p["functions"][0] if p["functions"] else None
-            hist = self.history_status(file, fn, target_bases, history_runs, run_id_i) if history_runs else []
+            problem_bases = {jb.get("base_name") for jb in p.get("jobs") or [] if jb.get("base_name")}
+            hist = self.history_status(file, fn, problem_bases or target_bases, history_runs, run_id_i) if history_runs else []
             ep = self.episode(hist, run_id_i) if hist else {}
             p["history"] = hist
             p["episode"] = ep
