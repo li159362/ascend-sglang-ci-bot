@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2026-12-30T16:53:10Z",
+  "updated_at": "2026-12-30T21:12:28Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -412,6 +412,34 @@
           "error": null,
           "completed_at": "2026-12-30T16:53:10Z",
           "run_id": "52794880185"
+        },
+        "R9e835348": {
+          "signature": "aa918f56396320c20eefef4a4d5a927350bdc3d27e730e1fbc61ae5734267869",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R9e835348",
+              "triage": "Rerun the case at the failing commit and retrieve per-attempt evalscope outputs to confirm whether 0.45 reproduces. Check whether the intended 3-question GSM8K tolerance should apply by adding `gsm8k` to `DATASET_QUESTION_COUNTS` (with the 100-question limit) or otherwise aligning the threshold; if 0.45 reproduces deterministically, diff per-question generations against a passing run and inspect server/pod logs before bisecting further.",
+              "notes": "Reviewed all 49 commits in the compare range. In-range runtime changes are limited to generic chat/reasoning parsing, PP chunk sizing, mamba/DCP, and AMD/NVIDIA/Intel/diffusion paths; none touch NPU GLM MoE/attention/quantization or the accuracy test harness.",
+              "hypothesis": {
+                "confidence": "MEDIUM",
+                "text": "The test scored 0.45 (45/100) against a 0.48 baseline and a 0.4752 threshold, but the declared 3-question GSM8K fluctuation is not applied because `DATASET_QUESTION_COUNTS` omits `gsm8k`, so a 3-question drop fails instead of being tolerated. None of the 49 commits between the last pass and first fail changes the NPU bf16 GLM text inference path, and the test does not enable a reasoning parser, so the evidence points to accuracy variance plus the threshold calculation rather than a specific code regression.",
+                "disconfirming": "The test retries GSM8K up to 3 times and still reported 0.45; a deterministic 3-question drop could come from a runtime/environment shift not visible in the code diff, and the job log with per-attempt and per-question results is not accessible."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/52830512151/job/163542773519",
+                "https://github.com/sgl-project/sglang/actions/runs/52830512151",
+                "https://github.com/sgl-project/sglang/actions/runs/52709384308",
+                "https://github.com/sgl-project/sglang/compare/66c73aedf5a377331a89a5c903868017a74d2094...e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799",
+                "https://github.com/sgl-project/sglang/blob/e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799/test/registered/npu/accuracy/glm5_top64_pruned/test_npu_glm5_top64_pruned_bf16_8p_gsm8k.py",
+                "https://github.com/sgl-project/sglang/blob/e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799/python/sglang/test/ascend/e2e/test_npu_accuracy_utils.py"
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2026-12-30T21:12:28Z",
+          "run_id": "52839787876"
         }
       }
     }
