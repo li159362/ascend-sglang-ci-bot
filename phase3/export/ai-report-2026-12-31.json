@@ -1,25 +1,25 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2026-12-31",
-  "generated_at": "2026-12-30T22:39:14Z",
+  "generated_at": "2026-12-30T23:03:34Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 4,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/4",
     "state": "open",
-    "updated_at": "2026-12-30T22:39:14Z"
+    "updated_at": "2026-12-30T23:03:34Z"
   },
   "status": "RED",
   "tldr": [
-    "test_npu_glm5_top64_pruned_bf16_8p_gsm8k.py::test_gsm8k failed for the first time today; open PR #59367 describes this exact test and its overly tight 100-question GSM8K tolerance.",
-    "EPLB threshold GSM8K test returned to failure after passing yesterday and has alternated pass/fail in recent runs.",
-    "GLM-5.3 W8A8 1P1D DCP 32P GPQA failed again in the nightly with only a generic E2E monitor error.",
-    "GLM-5 top64 pruned GSM8K missed its threshold by 3 questions on a 100-question eval."
+    "Three failures today: the EPLB threshold GSM8K test returned, the GLM-5 top64 pruned GSM8K test failed for the first time, and the GLM-5.3 W8A8 DCP GPQA job failed again.",
+    "EPLB threshold GSM8K scored 0.82 against the 0.86 gate and has alternated pass/fail recently.",
+    "GLM-5 top64 pruned GSM8K scored 0.45 against the 0.4752 threshold, 3 questions short on a 100-question eval.",
+    "GLM-5.3 W8A8 DCP 32P GPQA failed again in the nightly with only a generic E2E monitor error."
   ],
   "ask": [
     "Rerun the failed EPLB 8-NPU A3 job and compare its GSM8K score and EPLB logs with the last passing run: https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163394171208",
     "Review open PR https://github.com/sgl-project/sglang/pull/59367 for the GLM-5 top64 pruned GSM8K tolerance and rerun the failing 16-NPU A3 job to see whether 0.45 repeats: https://github.com/sgl-project/sglang/actions/runs/52830512151/job/163542773519",
-    "Inspect the archived prefill/decode/router pod logs for the GLM-5.3 DCP GPQA job to find the failing pod or assertion: https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163563518809"
+    "Inspect archived prefill/decode/router pod logs for the GLM-5.3 DCP GPQA job to find the failing pod or assertion: https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163563518809"
   ],
   "summary": {
     "problems": 3,
@@ -129,12 +129,12 @@
       "title": "EPLB threshold test GSM8K accuracy drops to 0.82 against the 0.86 gate",
       "kind": "test",
       "status": "back",
-      "notes_status": "Returned after passing yesterday; recent history has alternated between pass and fail.",
+      "notes_status": "Returned after passing yesterday; failures have alternated with passes in recent runs.",
       "confidence": "MEDIUM",
       "hypothesis": "Intermittent GSM8K accuracy shortfall on Qwen3-30B-A3B-w8a8 in the EPLB threshold test; the 200-question score of 0.82 is below the 0.86 gate, and the earlier pass/fail alternation suggests run-to-run variance rather than one persistent regression. No specific merged PR is pinned because the 119-commit range has several NPU/MoE changes and the available evidence does not identify one.",
       "disconfirming": "0.82 is about 8 questions below the 0.86 gate on 200 examples, larger than simple sampling noise, so an accuracy regression or EPLB placement difference cannot be ruled out.",
-      "triage": "Rerun the failed job to check repeatability and compare the GSM8K score and EPLB rebalance logs against the last passing run 52560165198.",
-      "fix_note": "",
+      "triage": "Rerun the failed job to check repeatability and compare its GSM8K score and EPLB rebalance logs against the last passing run 52560165198.",
+      "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
       ],
@@ -178,11 +178,11 @@
       "kind": "test",
       "status": "new",
       "notes_status": "First failure today after four passes; 3 questions below baseline on a 100-question eval.",
-      "confidence": "HIGH",
-      "hypothesis": "The test evaluates only 100 GSM8K questions with a 0.48 baseline and fails at 0.45 (three questions short); open PR #59367 describes the same test fluctuating between 0.47 and 0.59 and documents that the 0.4752 threshold is too tight because the declared 3-question GSM8K tolerance is not applied to fixed-count datasets. This points to small-sample fluctuation plus an overly strict tolerance rather than a confirmed model regression.",
-      "disconfirming": "PR #59367 is still open, and one failing run cannot exclude a real accuracy regression; if reruns stay at 0.45 the tolerance change would only mask it.",
-      "triage": "Rerun the failing job to see whether the score returns near 0.48, and review PR #59367 for the threshold fix.",
-      "fix_note": "Open PR applies the declared 3-question GSM8K tolerance to the evaluated question count; not merged yet.",
+      "confidence": "MEDIUM",
+      "hypothesis": "The test scored 0.45 (45/100) against the 0.48 baseline and 0.4752 threshold; the declared 3-question GSM8K tolerance is not applied because `DATASET_QUESTION_COUNTS` omits `gsm8k`, and open PR #59367 describes the same test fluctuating and this fixed-count tolerance gap. None of the 49 commits between the last pass and first fail changes the NPU bf16 GLM text inference path, so the evidence points to small-sample variance plus an overly tight threshold rather than a code regression.",
+      "disconfirming": "The test retries GSM8K up to 3 times and still reported 0.45; a deterministic 3-question drop could be a real regression, and PR #59367 is still open, so changing tolerance might mask it.",
+      "triage": "Review open PR #59367 for the GSM8K tolerance change, rerun the case at the failing commit, and if 0.45 reproduces diff per-question generations and inspect server/pod logs.",
+      "fix_note": "Open PR applies the declared 3-question GSM8K tolerance using the evaluated question count; not merged yet.",
       "workflows": [
         "nightly-pr-test-npu.yml"
       ],
@@ -210,12 +210,12 @@
       },
       "evidence": [
         "https://github.com/sgl-project/sglang/actions/runs/52830512151/job/163542773519",
+        "https://github.com/sgl-project/sglang/actions/runs/52830512151",
         "https://github.com/sgl-project/sglang/actions/runs/52709384308",
         "https://github.com/sgl-project/sglang/compare/66c73aedf5a377331a89a5c903868017a74d2094...e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799",
         "https://github.com/sgl-project/sglang/blob/e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799/test/registered/npu/accuracy/glm5_top64_pruned/test_npu_glm5_top64_pruned_bf16_8p_gsm8k.py",
-        "https://github.com/sgl-project/sglang/pull/59367",
-        "https://github.com/sgl-project/sglang/actions/runs/52830512151",
-        "https://github.com/sgl-project/sglang/blob/e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799/python/sglang/test/ascend/e2e/test_npu_accuracy_utils.py"
+        "https://github.com/sgl-project/sglang/blob/e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799/python/sglang/test/ascend/e2e/test_npu_accuracy_utils.py",
+        "https://github.com/sgl-project/sglang/pull/59367"
       ]
     },
     {
@@ -225,10 +225,10 @@
       "status": "continuing",
       "notes_status": "Continuing: failed again in today's nightly after failing on 2026-12-29; last pass was 2026-12-27.",
       "confidence": "LOW",
-      "hypothesis": "Only the generic E2E monitor failure from run_npu_e2e_test.py is available; the failing pod or accuracy assertion is not shown, so no code cause can be established from the evidence. The 206-commit range includes disaggregation, hicache, and speculative-decoding changes used by this case, but none is tied to the failure.",
-      "disconfirming": "none found; the archived pod logs are needed to confirm or rule out a specific change.",
-      "triage": "Read the archived prefill/decode/router pod logs from job 163563518809 (or the 2026-12-29 job 162013462477) to identify the failing pod or assertion; keep this separate from the sibling PCP SIGKILL issue #63213, which tracks the PCP variant.",
-      "fix_note": "",
+      "hypothesis": "No single PR is verified. Both the current and first-failing jobs fail about 3600s after their pods start Running, matching the 3600s PD-separation server-startup and port-readiness timeouts in `test_npu_multi_node_utils.py`, so a prefill or decode worker likely hung or crashed before binding its HTTP port rather than completing accuracy evaluation; the generic `The test result was FAILED!` message hides the underlying cause.",
+      "disconfirming": "Pod logs and metrics are inaccessible. An accuracy failure on the weekday `gsm8k` override (threshold 0.9108) or another test exception also prints `FAILED (errors=1)`, because `retry()` wraps `AssertionError` into a generic exception, so the 3600s timing is strong but not conclusive.",
+      "triage": "Retrieve archived pod logs and metrics for jobs 163563518809 and 162013462477; inspect router, prefill, and decode logs for the first process failing before port 8000 binds or a 3600s startup timeout, and if the test method ran extract the evalscope score against the weekday `gsm8k` 0.9108 threshold. Compare the pod image digest with last pass run 51972598113.",
+      "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
       ],
@@ -259,7 +259,12 @@
         "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162013462477",
         "https://github.com/sgl-project/sglang/actions/runs/51972598113",
         "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...c986253d154ce5ef53346d18f13163242b45aa61",
-        "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_dcp_gpqa.py"
+        "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_dcp_gpqa.py",
+        "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/python/sglang/test/ascend/e2e/test_npu_multi_node_utils.py",
+        "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/python/sglang/test/ascend/e2e/test_npu_accuracy_utils.py",
+        "https://github.com/sgl-project/sglang/pull/61990",
+        "https://github.com/sgl-project/sglang/pull/62264",
+        "https://github.com/sgl-project/sglang/pull/52538"
       ]
     }
   ],
@@ -279,6 +284,57 @@
       "workflows": [
         "nightly-pr-test-npu.yml"
       ]
+    },
+    {
+      "problem_id": "Rde9dfa11",
+      "kind": "cause",
+      "repo": "sgl-project/sglang",
+      "number": 61990,
+      "url": "https://github.com/sgl-project/sglang/pull/61990",
+      "title": "[Refactor] mem_cache: Move draft pools to `HiCacheDraftPlan`; unify retraction",
+      "author": "hnyls2002",
+      "state": "merged",
+      "confidence": "LOW",
+      "evidence": "Moves draft KV pools to `HiCacheDraftPlan` and changes draft-pool and retraction setup in `kv_cache_builder.py` and speculative worker code; this case uses NEXTN speculative decoding with HiCache on prefill and decode, so a startup regression could leave a worker unhealthy before port 8000 binds.",
+      "workflow": "nightly-test-npu.yml",
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "merged_at": "2026-12-27T09:26:58Z"
+    },
+    {
+      "problem_id": "Rde9dfa11",
+      "kind": "cause",
+      "repo": "sgl-project/sglang",
+      "number": 62264,
+      "url": "https://github.com/sgl-project/sglang/pull/62264",
+      "title": "[Refactor] scheduler: Simplify KV startup stages and two-phase retraction",
+      "author": "hnyls2002",
+      "state": "merged",
+      "confidence": "LOW",
+      "evidence": "Simplifies scheduler KV startup stages and two-phase retraction across `scheduler.py`, tree-cache setup, and speculative worker setup; both prefill and decode servers run this startup path and a stall during KV initialization would produce the observed 3600s timeout.",
+      "workflow": "nightly-test-npu.yml",
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "merged_at": "2026-12-28T03:55:42Z"
+    },
+    {
+      "problem_id": "Rde9dfa11",
+      "kind": "cause",
+      "repo": "sgl-project/sglang",
+      "number": 52538,
+      "url": "https://github.com/sgl-project/sglang/pull/52538",
+      "title": "[Fix] mem_cache: Allocate DSA compress-tail buffers under the KV memory-saver region",
+      "author": "shiyuan680",
+      "state": "merged",
+      "confidence": "LOW",
+      "evidence": "Changes allocation of DSA compress-tail buffers under the KV memory-saver region in `memory_pool.py`; this GLM-5.3 case uses DCP and the DSA/NPU attention path, so the change could affect KV pool setup during server initialization.",
+      "workflow": "nightly-test-npu.yml",
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "merged_at": "2026-12-28T03:13:28Z"
     }
   ],
   "board": {
@@ -294,6 +350,33 @@
             "url": "https://github.com/sgl-project/sglang/pull/59367"
           }
         ]
+      },
+      {
+        "author": "hnyls2002",
+        "causes": [
+          {
+            "number": 61990,
+            "title": "[Refactor] mem_cache: Move draft pools to `HiCacheDraftPlan`; unify retraction",
+            "url": "https://github.com/sgl-project/sglang/pull/61990"
+          },
+          {
+            "number": 62264,
+            "title": "[Refactor] scheduler: Simplify KV startup stages and two-phase retraction",
+            "url": "https://github.com/sgl-project/sglang/pull/62264"
+          }
+        ],
+        "fixes": []
+      },
+      {
+        "author": "shiyuan680",
+        "causes": [
+          {
+            "number": 52538,
+            "title": "[Fix] mem_cache: Allocate DSA compress-tail buffers under the KV memory-saver region",
+            "url": "https://github.com/sgl-project/sglang/pull/52538"
+          }
+        ],
+        "fixes": []
       }
     ]
   },
@@ -311,7 +394,41 @@
     "warnings": [],
     "downgraded": [],
     "dropped": [],
-    "timeline": [],
+    "timeline": [
+      {
+        "problem_id": "Rde9dfa11",
+        "pr": 61990,
+        "sha": "05de8d791e7003f5f82592558d93defe93814a5e",
+        "status": "accepted",
+        "basis": "ancestor",
+        "reason": "commit 05de8d791e is an ancestor of first-fail commit c986253d15 and was not present at last-pass commit 5e7e60ed1a",
+        "merged_at": "2026-12-27T09:26:58Z",
+        "first_fail_sha": "c986253d154ce5ef53346d18f13163242b45aa61",
+        "last_pass_sha": "5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3"
+      },
+      {
+        "problem_id": "Rde9dfa11",
+        "pr": 62264,
+        "sha": "38eaf91baea2efb4d041c064c6c8e7d8f6602972",
+        "status": "accepted",
+        "basis": "ancestor",
+        "reason": "commit 38eaf91bae is an ancestor of first-fail commit c986253d15 and was not present at last-pass commit 5e7e60ed1a",
+        "merged_at": "2026-12-28T03:55:42Z",
+        "first_fail_sha": "c986253d154ce5ef53346d18f13163242b45aa61",
+        "last_pass_sha": "5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3"
+      },
+      {
+        "problem_id": "Rde9dfa11",
+        "pr": 52538,
+        "sha": "131c841a002479b44e18df807712ef0e81bafe19",
+        "status": "accepted",
+        "basis": "ancestor",
+        "reason": "commit 131c841a00 is an ancestor of first-fail commit c986253d15 and was not present at last-pass commit 5e7e60ed1a",
+        "merged_at": "2026-12-28T03:13:28Z",
+        "first_fail_sha": "c986253d154ce5ef53346d18f13163242b45aa61",
+        "last_pass_sha": "5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3"
+      }
+    ],
     "later_candidates": []
   },
   "generated_by": "npu-ci-bot phase3 (read-only facts; OpenCode notes; code validation)"
