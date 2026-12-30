@@ -223,7 +223,10 @@ jobs:
           fi
 
       - name: "Commit only .ci-state/automation.json (guarded: li159362/ascend-sglang-ci-bot only)"
-        run: python -m npu_ci_bot.cli automation state-commit --kind fast --state "${{ steps.pick.outputs.state_file }}" --repo-dir .
+        run: |
+          git config --global user.name "npu-ci-bot"
+          git config --global user.email "npu-ci-bot@users.noreply.github.com"
+          python -m npu_ci_bot.cli automation state-commit --kind fast --state "${{ steps.pick.outputs.state_file }}" --repo-dir .
 
   dispatch-deep:
     name: Dispatch deep workflow (only changed+needed, no active deep run)

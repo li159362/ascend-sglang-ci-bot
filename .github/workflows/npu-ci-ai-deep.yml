@@ -351,7 +351,10 @@ jobs:
           path: out/merge
 
       - name: "Commit only .ci-state/deep.json (guarded: li159362/ascend-sglang-ci-bot only)"
-        run: python -m npu_ci_bot.cli automation state-commit --kind deep --state out/merge/deep-state.json --repo-dir .
+        run: |
+          git config --global user.name "npu-ci-bot"
+          git config --global user.email "npu-ci-bot@users.noreply.github.com"
+          python -m npu_ci_bot.cli automation state-commit --kind deep --state out/merge/deep-state.json --repo-dir .
 
   publish-deep:
     name: Publish/PATCH daily issue + export (latest facts/evidence)
