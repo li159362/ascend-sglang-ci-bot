@@ -1,31 +1,31 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2026-12-31",
-  "generated_at": "2026-12-30T21:16:08Z",
+  "generated_at": "2026-12-30T22:39:14Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 4,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/4",
     "state": "open",
-    "updated_at": "2026-12-30T21:16:08Z"
+    "updated_at": "2026-12-30T22:39:14Z"
   },
   "status": "RED",
   "tldr": [
-    "Four A3 tests failed for the first time in run 52134850847 after five passing nightly runs: Kimi-K3 W4A8 decode-prefix TPOT 74.2 ms vs 31.0 ms gate, Kimi-K3 W4A8 GPQA generic failure, DeepSeek-V4-Pro W4A8 GPQA accuracy 0.0 vs 0.9108, and Qwen3-30B-A3B-w8a8 EPLB gsm8k accuracy 0.82 vs 0.86.",
-    "All four failures are on hardware a3 and first appeared in the same run 52134850847 at commit 699b344fc7.",
-    "Three failures are accuracy or latency threshold misses; the Kimi-K3 GPQA job reports only a generic script failure with no assertion.",
-    "The 101-commit range from last pass 5e7e60ed1a to first fail 699b344fc7 contains NPU, speculative, mem_cache, and scheduler changes, but no commit is yet tied to these failures."
+    "test_npu_glm5_top64_pruned_bf16_8p_gsm8k.py::test_gsm8k failed for the first time today; open PR #59367 describes this exact test and its overly tight 100-question GSM8K tolerance.",
+    "EPLB threshold GSM8K test returned to failure after passing yesterday and has alternated pass/fail in recent runs.",
+    "GLM-5.3 W8A8 1P1D DCP 32P GPQA failed again in the nightly with only a generic E2E monitor error.",
+    "GLM-5 top64 pruned GSM8K missed its threshold by 3 questions on a 100-question eval."
   ],
   "ask": [
-    "Retrieve the pod logs for Kimi-K3 GPQA job 161336051410 and DeepSeek-V4-Pro job 161268437350 to capture the inner assertion and any request or generation errors: https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161336051410 and https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161268437350",
-    "Rerun the four failed cases at commit 699b344fc7 and at last-pass commit 5e7e60ed1a to separate reproducible code regressions from transient A3 environment issues: https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...699b344fc796b024ac3a96d2e6a167d23645d96d",
-    "Check the Qwen3-30B-A3B EPLB gsm8k and Kimi-K3 decode-prefix job logs for request errors, rebalancing lines, and per-step latency before bisecting the commit range: https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211 and https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161365501311"
+    "Rerun the failed EPLB 8-NPU A3 job and compare its GSM8K score and EPLB logs with the last passing run: https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163394171208",
+    "Review open PR https://github.com/sgl-project/sglang/pull/59367 for the GLM-5 top64 pruned GSM8K tolerance and rerun the failing 16-NPU A3 job to see whether 0.45 repeats: https://github.com/sgl-project/sglang/actions/runs/52830512151/job/163542773519",
+    "Inspect the archived prefill/decode/router pod logs for the GLM-5.3 DCP GPQA job to find the failing pod or assertion: https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163563518809"
   ],
   "summary": {
-    "problems": 2,
-    "covered": 2,
-    "test_problems": 2,
-    "failed_jobs": 2,
+    "problems": 3,
+    "covered": 3,
+    "test_problems": 3,
+    "failed_jobs": 3,
     "target_run": 52830512151,
     "workflow": "nightly-test-npu.yml, nightly-pr-test-npu.yml",
     "workflows": 2,
@@ -50,14 +50,14 @@
           "run_attempt": 1,
           "html_url": "https://github.com/sgl-project/sglang/actions/runs/52788140362",
           "kind": "nightly",
-          "failed_jobs": 1,
+          "failed_jobs": 2,
           "excluded_jobs": 0,
-          "test_problems": 1
+          "test_problems": 2
         }
       ],
-      "failed_jobs": 1,
+      "failed_jobs": 2,
       "excluded_jobs": 0,
-      "test_problems": 1,
+      "test_problems": 2,
       "infra_problems": 0
     },
     {
@@ -102,9 +102,9 @@
       "run_attempt": 1,
       "html_url": "https://github.com/sgl-project/sglang/actions/runs/52788140362",
       "kind": "nightly",
-      "failed_jobs": 1,
+      "failed_jobs": 2,
       "excluded_jobs": 0,
-      "test_problems": 1
+      "test_problems": 2
     },
     {
       "id": 52830512151,
@@ -126,15 +126,15 @@
   "problems": [
     {
       "id": "R6b87cc72",
-      "title": "Qwen3-30B-A3B-w8a8 EPLB gsm8k accuracy 0.82 misses 0.86 threshold",
+      "title": "EPLB threshold test GSM8K accuracy drops to 0.82 against the 0.86 gate",
       "kind": "test",
       "status": "back",
-      "notes_status": "First seen in run 52134850847; five prior nightly runs passed.",
-      "confidence": "LOW",
-      "hypothesis": "The gsm8k accuracy check scored 0.82 against the 0.86 threshold after five consecutive passes. The evidence does not tie the drop to EPLB rebalancing or to the modelslim W8A8 path, and no in-range change listed targets EPLB or Qwen3 quantization.",
-      "disconfirming": "This is a single failure after five passes, and per-class test logs and server logs are unavailable to distinguish a code regression from transient runtime or evaluation variance.",
-      "triage": "Inspect job 161209963211 for gsm8k request errors and EPLB rebalance lines, then rerun this test file at commit 699b344fc7 to check whether 0.82 reproduces before bisecting the 101-commit range.",
-      "fix_note": null,
+      "notes_status": "Returned after passing yesterday; recent history has alternated between pass and fail.",
+      "confidence": "MEDIUM",
+      "hypothesis": "Intermittent GSM8K accuracy shortfall on Qwen3-30B-A3B-w8a8 in the EPLB threshold test; the 200-question score of 0.82 is below the 0.86 gate, and the earlier pass/fail alternation suggests run-to-run variance rather than one persistent regression. No specific merged PR is pinned because the 119-commit range has several NPU/MoE changes and the available evidence does not identify one.",
+      "disconfirming": "0.82 is about 8 questions below the 0.86 gate on 200 examples, larger than simple sampling noise, so an accuracy regression or EPLB placement difference cannot be ruled out.",
+      "triage": "Rerun the failed job to check repeatability and compare the GSM8K score and EPLB rebalance logs against the last passing run 52560165198.",
+      "fix_note": "",
       "workflows": [
         "nightly-test-npu.yml"
       ],
@@ -161,24 +161,28 @@
         "total_commits": 119
       },
       "evidence": [
-        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211",
+        "https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163394171208",
+        "https://github.com/sgl-project/sglang/actions/runs/52560165198",
         "https://github.com/sgl-project/sglang/actions/runs/52134850847",
-        "https://github.com/sgl-project/sglang/actions/runs/51972598113",
+        "https://github.com/sgl-project/sglang/compare/3790cd2c354c7076b1607ba96a41ac9dc57f7c99...34b9b94ef1ebd29d44ba0782a754db7bde6fe450",
+        "https://github.com/sgl-project/sglang/blob/34b9b94ef1ebd29d44ba0782a754db7bde6fe450/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211",
         "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...699b344fc796b024ac3a96d2e6a167d23645d96d",
-        "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py"
+        "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py",
+        "https://github.com/sgl-project/sglang/actions/runs/51972598113"
       ]
     },
     {
       "id": "R9e835348",
-      "title": "test_npu_glm5_top64_pruned_bf16_8p_gsm8k.py::test_gsm8k",
+      "title": "GLM-5 top64 pruned BF16 8P GSM8K accuracy 0.45 vs ~0.48 threshold",
       "kind": "test",
       "status": "new",
-      "notes_status": null,
-      "confidence": "MEDIUM",
-      "hypothesis": "The test scored 0.45 (45/100) against a 0.48 baseline and a 0.4752 threshold, but the declared 3-question GSM8K fluctuation is not applied because `DATASET_QUESTION_COUNTS` omits `gsm8k`, so a 3-question drop fails instead of being tolerated. None of the 49 commits between the last pass and first fail changes the NPU bf16 GLM text inference path, and the test does not enable a reasoning parser, so the evidence points to accuracy variance plus the threshold calculation rather than a specific code regression.",
-      "disconfirming": "The test retries GSM8K up to 3 times and still reported 0.45; a deterministic 3-question drop could come from a runtime/environment shift not visible in the code diff, and the job log with per-attempt and per-question results is not accessible.",
-      "triage": "Rerun the case at the failing commit and retrieve per-attempt evalscope outputs to confirm whether 0.45 reproduces. Check whether the intended 3-question GSM8K tolerance should apply by adding `gsm8k` to `DATASET_QUESTION_COUNTS` (with the 100-question limit) or otherwise aligning the threshold; if 0.45 reproduces deterministically, diff per-question generations against a passing run and inspect server/pod logs before bisecting further.",
-      "fix_note": null,
+      "notes_status": "First failure today after four passes; 3 questions below baseline on a 100-question eval.",
+      "confidence": "HIGH",
+      "hypothesis": "The test evaluates only 100 GSM8K questions with a 0.48 baseline and fails at 0.45 (three questions short); open PR #59367 describes the same test fluctuating between 0.47 and 0.59 and documents that the 0.4752 threshold is too tight because the declared 3-question GSM8K tolerance is not applied to fixed-count datasets. This points to small-sample fluctuation plus an overly strict tolerance rather than a confirmed model regression.",
+      "disconfirming": "PR #59367 is still open, and one failing run cannot exclude a real accuracy regression; if reruns stay at 0.45 the tolerance change would only mask it.",
+      "triage": "Rerun the failing job to see whether the score returns near 0.48, and review PR #59367 for the threshold fix.",
+      "fix_note": "Open PR applies the declared 3-question GSM8K tolerance to the evaluated question count; not merged yet.",
       "workflows": [
         "nightly-pr-test-npu.yml"
       ],
@@ -206,18 +210,92 @@
       },
       "evidence": [
         "https://github.com/sgl-project/sglang/actions/runs/52830512151/job/163542773519",
-        "https://github.com/sgl-project/sglang/actions/runs/52830512151",
         "https://github.com/sgl-project/sglang/actions/runs/52709384308",
         "https://github.com/sgl-project/sglang/compare/66c73aedf5a377331a89a5c903868017a74d2094...e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799",
         "https://github.com/sgl-project/sglang/blob/e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799/test/registered/npu/accuracy/glm5_top64_pruned/test_npu_glm5_top64_pruned_bf16_8p_gsm8k.py",
+        "https://github.com/sgl-project/sglang/pull/59367",
+        "https://github.com/sgl-project/sglang/actions/runs/52830512151",
         "https://github.com/sgl-project/sglang/blob/e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799/python/sglang/test/ascend/e2e/test_npu_accuracy_utils.py"
+      ]
+    },
+    {
+      "id": "Rde9dfa11",
+      "title": "GLM-5.3 W8A8 1P1D DCP 32P GPQA end-to-end job fails in the E2E monitor step",
+      "kind": "test",
+      "status": "continuing",
+      "notes_status": "Continuing: failed again in today's nightly after failing on 2026-12-29; last pass was 2026-12-27.",
+      "confidence": "LOW",
+      "hypothesis": "Only the generic E2E monitor failure from run_npu_e2e_test.py is available; the failing pod or accuracy assertion is not shown, so no code cause can be established from the evidence. The 206-commit range includes disaggregation, hicache, and speculative-decoding changes used by this case, but none is tied to the failure.",
+      "disconfirming": "none found; the archived pod logs are needed to confirm or rule out a specific change.",
+      "triage": "Read the archived prefill/decode/router pod logs from job 163563518809 (or the 2026-12-29 job 162013462477) to identify the failing pod or assertion; keep this separate from the sibling PCP SIGKILL issue #63213, which tracks the PCP variant.",
+      "fix_note": "",
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "tests": [
+        {
+          "file": "test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_dcp_gpqa.py",
+          "function": null,
+          "error": "script/test failed: The test result was FAILED!"
+        }
+      ],
+      "jobs": [
+        {
+          "id": 163563518809,
+          "name": "multi-node-poc-accuracy-odd-day (glm_5_3_w8a8_1p1d_32p_dcp_gpqa, 2, 2, 1, test/registered/npu/acc... / glm_5_3_w8a8_1p1d_32p_dcp_gpqa",
+          "url": "https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163563518809",
+          "hardware": "a3"
+        }
+      ],
+      "history": {
+        "last_pass_run": 51972598113,
+        "first_fail_run": 52332886488,
+        "occurrences": 2,
+        "compare_url": "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...c986253d154ce5ef53346d18f13163242b45aa61",
+        "total_commits": 206
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163563518809",
+        "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162013462477",
+        "https://github.com/sgl-project/sglang/actions/runs/51972598113",
+        "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...c986253d154ce5ef53346d18f13163242b45aa61",
+        "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_dcp_gpqa.py"
       ]
     }
   ],
-  "prs": [],
+  "prs": [
+    {
+      "problem_id": "R9e835348",
+      "kind": "fix",
+      "repo": "sgl-project/sglang",
+      "number": 59367,
+      "url": "https://github.com/sgl-project/sglang/pull/59367",
+      "title": "[CI] [NPU] test: Use evaluated question count for gsm8k accuracy tolerance",
+      "author": "pllimax",
+      "state": "open",
+      "confidence": null,
+      "evidence": null,
+      "workflow": "nightly-pr-test-npu.yml",
+      "workflows": [
+        "nightly-pr-test-npu.yml"
+      ]
+    }
+  ],
   "board": {
     "window": "report 2026-12-31",
-    "authors": []
+    "authors": [
+      {
+        "author": "pllimax",
+        "causes": [],
+        "fixes": [
+          {
+            "number": 59367,
+            "title": "[CI] [NPU] test: Use evaluated question count for gsm8k accuracy tolerance",
+            "url": "https://github.com/sgl-project/sglang/pull/59367"
+          }
+        ]
+      }
+    ]
   },
   "issue_comments": [],
   "issue_comments_meta": {
@@ -232,11 +310,7 @@
     "errors": [],
     "warnings": [],
     "downgraded": [],
-    "dropped": [
-      "unknown problem key R26166e8d",
-      "unknown problem key R9bfccee5",
-      "unknown problem key Rcd40d610"
-    ],
+    "dropped": [],
     "timeline": [],
     "later_candidates": []
   },
