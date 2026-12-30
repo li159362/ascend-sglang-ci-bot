@@ -1,28 +1,35 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2026-12-31",
-  "generated_at": "2026-12-30T17:09:19Z",
+  "generated_at": "2026-12-30T21:04:39Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 4,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/4",
     "state": "open",
-    "updated_at": "2026-12-30T17:09:18Z"
+    "updated_at": "2026-12-30T21:04:38Z"
   },
   "status": "RED",
   "tldr": [
-    "Facts only: 1 failure problem(s) recorded; AI notes unavailable (OpenCode evidence pass unavailable: opencode timed out after 900s)."
+    "Two GSM8K accuracy failures on hardware a3: nightly run 52788140362 failed EPLB Qwen3-30B-A3B-w8a8 at 0.82 vs 0.86, and PR run 52830512151 failed GLM5 top64 pruned at 0.45 vs 0.4752.",
+    "The GLM5 top64 pruned failure matches open PR #59367, which identifies a gsm8k question-count tolerance bug for 100-sample runs.",
+    "The EPLB Qwen3-30B-A3B-w8a8 accuracy test is intermittent across recent nightlies: it failed in run 52134850847, passed in runs 52332886488 and 52560165198, and failed again in run 52788140362.",
+    "The nightly-test-npu.yml run 52788140362 is still in progress."
   ],
-  "ask": [],
+  "ask": [
+    "Review and land https://github.com/sgl-project/sglang/pull/59367 to apply the declared 3-question gsm8k tolerance using the evaluated question count and make the GLM5 eval greedy.",
+    "Inspect the EPLB failure log for rebalancing and evaluation details, then rerun the EPLB accuracy test at the failing commit (https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163394171208).",
+    "If the EPLB accuracy drop reproduces, bisect the 119-commit range 3790cd2c35...34b9b94ef1 (https://github.com/sgl-project/sglang/compare/3790cd2c354c7076b1607ba96a41ac9dc57f7c99...34b9b94ef1ebd29d44ba0782a754db7bde6fe450)."
+  ],
   "summary": {
-    "problems": 1,
-    "covered": 1,
-    "test_problems": 1,
-    "failed_jobs": 1,
-    "target_run": 52788140362,
-    "workflow": "nightly-test-npu.yml",
-    "workflows": 1,
-    "runs": 1
+    "problems": 2,
+    "covered": 2,
+    "test_problems": 2,
+    "failed_jobs": 2,
+    "target_run": 52830512151,
+    "workflow": "nightly-test-npu.yml, nightly-pr-test-npu.yml",
+    "workflows": 2,
+    "runs": 2
   },
   "workflows": [
     {
@@ -52,6 +59,34 @@
       "excluded_jobs": 0,
       "test_problems": 1,
       "infra_problems": 0
+    },
+    {
+      "path": ".github/workflows/nightly-pr-test-npu.yml",
+      "api_name": "nightly-pr-test-npu.yml",
+      "name": "Nightly PR Test (NPU)",
+      "kind": "nightly_pr",
+      "runs": [
+        {
+          "id": 52830512151,
+          "workflow": "nightly-pr-test-npu.yml",
+          "event": "schedule",
+          "branch": "main",
+          "head_sha": "e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799",
+          "created_at": "2026-12-30T20:09:25Z",
+          "conclusion": "failure",
+          "status": "completed",
+          "run_attempt": 1,
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52830512151",
+          "kind": "nightly_pr",
+          "failed_jobs": 1,
+          "excluded_jobs": 5,
+          "test_problems": 1
+        }
+      ],
+      "failed_jobs": 1,
+      "excluded_jobs": 5,
+      "test_problems": 1,
+      "infra_problems": 0
     }
   ],
   "runs": [
@@ -70,19 +105,35 @@
       "failed_jobs": 1,
       "excluded_jobs": 0,
       "test_problems": 1
+    },
+    {
+      "id": 52830512151,
+      "workflow": "nightly-pr-test-npu.yml",
+      "event": "schedule",
+      "branch": "main",
+      "head_sha": "e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799",
+      "created_at": "2026-12-30T20:09:25Z",
+      "conclusion": "failure",
+      "status": "completed",
+      "run_attempt": 1,
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/52830512151",
+      "kind": "nightly_pr",
+      "failed_jobs": 1,
+      "excluded_jobs": 5,
+      "test_problems": 1
     }
   ],
   "problems": [
     {
       "id": "R6b87cc72",
-      "title": "EPLB Qwen3-30B-A3B-w8a8 gsm8k accuracy is 0.82 vs 0.86 threshold",
+      "title": "EPLB Qwen3-30B-A3B-w8a8 gsm8k accuracy 0.82 vs 0.86 threshold",
       "kind": "test",
       "status": "back",
-      "notes_status": "new; passed the previous 5 nightlies and failed first in run 52134850847",
+      "notes_status": "Recurring: second failure in the last six recorded nightlies after two consecutive passes.",
       "confidence": "LOW",
-      "hypothesis": "Accuracy measured 0.82 against a 0.86 threshold on the EPLB Qwen3-30B-A3B-w8a8 test; the evidence does not tie this drop to a specific commit or to rebalancing behavior.",
-      "disconfirming": "The listed in-range commits do not mention EPLB or Qwen3 quantization, and this is a single failure after 5 passes.",
-      "triage": "Check the job log for whether gsm8k evaluation completed fully and whether EPLB rebalancing logs match expectations; bisect the 101-commit range using this test.",
+      "hypothesis": "EPLB Qwen3-30B-A3B-w8a8 gsm8k accuracy measured 0.82, below the 0.86 threshold, while no EPLB files changed in the 119-commit range; the pass/fail alternation points to an intermittent accuracy, rebalancing, or evaluation issue rather than a persistent regression.",
+      "disconfirming": "Two NPU MegaMoE commits landed in the range ([63eb0740b4](https://github.com/sgl-project/sglang/commit/63eb0740b41b054688f041f55a8a52087fe99155) and [b65b443e79](https://github.com/sgl-project/sglang/commit/b65b443e7923fe08fdf82350c207defeb9368413)), and the job log has not been checked for rebalancing or evaluation errors, so an intermittent code defect cannot be excluded.",
+      "triage": "Inspect job 163394171208 for the gsm8k evaluation output and EPLB rebalancing logs against passing run 52560165198; rerun this test at commit 34b9b94ef1 to check whether 0.82 reproduces, then bisect the 119-commit range if it does.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -110,17 +161,97 @@
         "total_commits": 119
       },
       "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163394171208",
+        "https://github.com/sgl-project/sglang/compare/3790cd2c354c7076b1607ba96a41ac9dc57f7c99...34b9b94ef1ebd29d44ba0782a754db7bde6fe450",
+        "https://github.com/sgl-project/sglang/blob/34b9b94ef1ebd29d44ba0782a754db7bde6fe450/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52560165198",
+        "https://github.com/sgl-project/sglang/commit/63eb0740b41b054688f041f55a8a52087fe99155",
+        "https://github.com/sgl-project/sglang/commit/b65b443e7923fe08fdf82350c207defeb9368413",
         "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211",
         "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...699b344fc796b024ac3a96d2e6a167d23645d96d",
         "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py",
         "https://github.com/sgl-project/sglang/actions/runs/51972598113"
       ]
+    },
+    {
+      "id": "R9e835348",
+      "title": "GLM5 top64 pruned bf16 8p gsm8k accuracy 0.45 vs 0.4752 threshold",
+      "kind": "test",
+      "status": "new",
+      "notes_status": "New: first failure in five recorded runs after four passes.",
+      "confidence": "HIGH",
+      "hypothesis": "The gsm8k threshold is computed with the 1% fallback (0.48 * 0.99 = 0.4752) because gsm8k is in DATASET_FLUCTUATION but missing from DATASET_QUESTION_COUNTS, making a 100-sample score of 0.45 fail by only three questions; open PR [#59367](https://github.com/sgl-project/sglang/pull/59367) identifies and fixes this threshold bug.",
+      "disconfirming": "The 49-commit range contains no obvious NPU accuracy change, but a real model regression is not fully excluded without rerunning the test at the previous commit.",
+      "triage": "Review and land PR 59367; meanwhile inspect the job log to confirm the eval ran 100 questions and whether retries repeated the same low score.",
+      "fix_note": "Open PR #59367 applies the declared 3-question gsm8k tolerance using the evaluated question count and sets temperature to 0.0 with max_retries=1.",
+      "workflows": [
+        "nightly-pr-test-npu.yml"
+      ],
+      "tests": [
+        {
+          "file": "test/registered/npu/accuracy/glm5_top64_pruned/test_npu_glm5_top64_pruned_bf16_8p_gsm8k.py",
+          "function": "test_gsm8k",
+          "error": "AssertionError: 0.45 not greater than or equal to 0.47519999999999996 : Accuracy check failed. Expected >= 0.47519999999999996, Got: 0.45"
+        }
+      ],
+      "jobs": [
+        {
+          "id": 163542773519,
+          "name": "pr-test-npu / extra-c-acc-test-16-npu-a3 / extra-c-acc-test-16-npu-a3 (1)",
+          "url": "https://github.com/sgl-project/sglang/actions/runs/52830512151/job/163542773519",
+          "hardware": "a3"
+        }
+      ],
+      "history": {
+        "last_pass_run": 52709384308,
+        "first_fail_run": 52830512151,
+        "occurrences": 1,
+        "compare_url": "https://github.com/sgl-project/sglang/compare/66c73aedf5a377331a89a5c903868017a74d2094...e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799",
+        "total_commits": 49
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52830512151/job/163542773519",
+        "https://github.com/sgl-project/sglang/compare/66c73aedf5a377331a89a5c903868017a74d2094...e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799",
+        "https://github.com/sgl-project/sglang/blob/e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799/test/registered/npu/accuracy/glm5_top64_pruned/test_npu_glm5_top64_pruned_bf16_8p_gsm8k.py",
+        "https://github.com/sgl-project/sglang/blob/e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799/python/sglang/test/ascend/e2e/test_npu_accuracy_utils.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52709384308",
+        "https://github.com/sgl-project/sglang/pull/59367"
+      ]
     }
   ],
-  "prs": [],
+  "prs": [
+    {
+      "problem_id": "R9e835348",
+      "kind": "fix",
+      "repo": "sgl-project/sglang",
+      "number": 59367,
+      "url": "https://github.com/sgl-project/sglang/pull/59367",
+      "title": "[CI] [NPU] test: Use evaluated question count for gsm8k accuracy tolerance",
+      "author": "pllimax",
+      "state": "open",
+      "confidence": null,
+      "evidence": null,
+      "workflow": "nightly-pr-test-npu.yml",
+      "workflows": [
+        "nightly-pr-test-npu.yml"
+      ]
+    }
+  ],
   "board": {
     "window": "report 2026-12-31",
-    "authors": []
+    "authors": [
+      {
+        "author": "pllimax",
+        "causes": [],
+        "fixes": [
+          {
+            "number": 59367,
+            "title": "[CI] [NPU] test: Use evaluated question count for gsm8k accuracy tolerance",
+            "url": "https://github.com/sgl-project/sglang/pull/59367"
+          }
+        ]
+      }
+    ]
   },
   "issue_comments": [],
   "issue_comments_meta": {
