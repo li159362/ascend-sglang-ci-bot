@@ -1,23 +1,19 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2026-12-31",
-  "generated_at": "2026-12-30T16:44:58Z",
+  "generated_at": "2026-12-30T17:09:19Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 4,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/4",
     "state": "open",
-    "updated_at": "2026-12-30T16:44:57Z"
+    "updated_at": "2026-12-30T17:09:18Z"
   },
-  "status": "YELLOW",
+  "status": "RED",
   "tldr": [
-    "One nightly NPU job failed test_gsm8k with 0.82 accuracy against the 0.86 threshold; the run is still in progress."
+    "Facts only: 1 failure problem(s) recorded; AI notes unavailable (OpenCode evidence pass unavailable: opencode timed out after 900s)."
   ],
-  "ask": [
-    "Inspect the failed job log around the accuracy assertion and EPLB rebalancing output: https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163394171208",
-    "Compare this failure with the earlier failing run 52134850847 and the passing runs 52332886488 and 52560165198 to see whether the accuracy result is intermittent: https://github.com/sgl-project/sglang/actions/runs/52134850847",
-    "Re-run the single test on commit 34b9b94ef1ebd29d44ba0782a754db7bde6fe450 to check determinism and inspect the test threshold at that commit: https://github.com/sgl-project/sglang/blob/34b9b94ef1ebd29d44ba0782a754db7bde6fe450/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py"
-  ],
+  "ask": [],
   "summary": {
     "problems": 1,
     "covered": 1,
@@ -79,15 +75,15 @@
   "problems": [
     {
       "id": "R6b87cc72",
-      "title": "EPLB min-rebalancing test fails gsm8k accuracy threshold on Qwen3-30B-A3B-w8a8",
+      "title": "EPLB Qwen3-30B-A3B-w8a8 gsm8k accuracy is 0.82 vs 0.86 threshold",
       "kind": "test",
       "status": "back",
-      "notes_status": "Failed twice in the last six nightly runs, with two passes between failures.",
+      "notes_status": "new; passed the previous 5 nightlies and failed first in run 52134850847",
       "confidence": "LOW",
-      "hypothesis": "The Qwen3-30B-A3B-w8a8 gsm8k accuracy dropped to 0.82 against the 0.86 threshold in the EPLB min-rebalancing test, and the same test also failed on 2026-12-27 before passing twice, so this looks intermittent rather than tied to one confirmed commit.",
-      "disconfirming": "The 119-commit range from the last pass to this failure includes NPU MoE commits 63eb0740b4 and 6af44a321b that could plausibly affect accuracy, but they are unverified and the earlier pass/fail alternation argues against a single regression.",
-      "triage": "Inspect the job log for the exact accuracy measurement and rebalancing state, check whether the threshold or test setup changed in the failing commit, and rerun the single test on the same commit to separate flakiness from a regression.",
-      "fix_note": "",
+      "hypothesis": "Accuracy measured 0.82 against a 0.86 threshold on the EPLB Qwen3-30B-A3B-w8a8 test; the evidence does not tie this drop to a specific commit or to rebalancing behavior.",
+      "disconfirming": "The listed in-range commits do not mention EPLB or Qwen3 quantization, and this is a single failure after 5 passes.",
+      "triage": "Check the job log for whether gsm8k evaluation completed fully and whether EPLB rebalancing logs match expectations; bisect the 101-commit range using this test.",
+      "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
       ],
@@ -114,13 +110,10 @@
         "total_commits": 119
       },
       "evidence": [
-        "https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163394171208",
-        "https://github.com/sgl-project/sglang/compare/3790cd2c354c7076b1607ba96a41ac9dc57f7c99...34b9b94ef1ebd29d44ba0782a754db7bde6fe450",
-        "https://github.com/sgl-project/sglang/blob/34b9b94ef1ebd29d44ba0782a754db7bde6fe450/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py",
-        "https://github.com/sgl-project/sglang/actions/runs/52560165198",
-        "https://github.com/sgl-project/sglang/actions/runs/52134850847",
-        "https://github.com/sgl-project/sglang/commit/63eb0740b41b054688f041f55a8a52087fe99155",
-        "https://github.com/sgl-project/sglang/commit/6af44a321b9abc1199461f1805ef71d3927eb194"
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211",
+        "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...699b344fc796b024ac3a96d2e6a167d23645d96d",
+        "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py",
+        "https://github.com/sgl-project/sglang/actions/runs/51972598113"
       ]
     }
   ],
