@@ -1,6 +1,6 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": "2026-12-30T20:01:15Z",
+  "updated_at": "2026-12-30T21:01:53Z",
   "days": {
     "2026-12-30": {
       "last_checked_at": "2026-12-30T15:00:57Z",
@@ -66,16 +66,25 @@
       "publish_stage": "fast"
     },
     "2026-12-31": {
-      "last_checked_at": "2026-12-30T20:01:15Z",
-      "last_checked_signature": "f2bd8a13b0987f00484659cf6219acac3cf8df171fd6a8897183da23d3886c11",
-      "last_published_at": "2026-12-30T16:42:33Z",
-      "last_published_signature": "f2bd8a13b0987f00484659cf6219acac3cf8df171fd6a8897183da23d3886c11",
-      "last_evidence_at": "2026-12-30T16:42:33Z",
-      "last_evidence_signature": "f2bd8a13b0987f00484659cf6219acac3cf8df171fd6a8897183da23d3886c11",
+      "last_checked_at": "2026-12-30T21:01:01Z",
+      "last_checked_signature": "4400f6b38adb2aaac00e52a7579ae7daf18d97b60b53945bb04c5c661a9923e4",
+      "last_published_at": "2026-12-30T21:01:53Z",
+      "last_published_signature": "4400f6b38adb2aaac00e52a7579ae7daf18d97b60b53945bb04c5c661a9923e4",
+      "last_evidence_at": "2026-12-30T21:01:53Z",
+      "last_evidence_signature": "4400f6b38adb2aaac00e52a7579ae7daf18d97b60b53945bb04c5c661a9923e4",
       "problem_signatures": {
-        "R6b87cc72": "558bbb14c60eb7c65114f68383cf4db2f7c3c061b71f032250073c7bb9f9b308"
+        "R6b87cc72": "558bbb14c60eb7c65114f68383cf4db2f7c3c061b71f032250073c7bb9f9b308",
+        "R9e835348": "aa918f56396320c20eefef4a4d5a927350bdc3d27e730e1fbc61ae5734267869"
       },
       "runs": [
+        {
+          "id": 52830512151,
+          "workflow": "nightly-pr-test-npu.yml",
+          "status": "completed",
+          "conclusion": "failure",
+          "head_sha": "e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52830512151"
+        },
         {
           "id": 52788140362,
           "workflow": "nightly-test-npu.yml",
@@ -86,28 +95,26 @@
         }
       ],
       "problems": [
-        "R6b87cc72"
+        "R6b87cc72",
+        "R9e835348"
       ],
       "partial": true,
       "in_progress_runs": [
         52788140362
       ],
-      "pending": {
-        "signature": "f2bd8a13b0987f00484659cf6219acac3cf8df171fd6a8897183da23d3886c11",
-        "changed": false,
-        "reportable": true,
-        "deep_needed": [],
-        "dispatch_deep": false,
-        "reason": "unchanged"
-      },
+      "pending": null,
       "evidence_meta": {
-        "stage": "evidence",
+        "stage": "merged",
         "mode": null,
         "evidence_mode": null,
         "fallback": false,
-        "deep_candidates_used": []
+        "deep_candidates_used": [
+          "R6b87cc72"
+        ]
       },
-      "deep_candidates_used": [],
+      "deep_candidates_used": [
+        "R6b87cc72"
+      ],
       "publish_stage": "fast"
     }
   }
