@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from .automation import (
+    commit_exports,
     DEEP_STATE_PATH,
     STATE_PATH,
     AutomationError,
@@ -513,6 +514,14 @@ def main(argv: list[str] | None = None) -> int:
     ac.add_argument("--allowed-repo", default="ascend-sglang-ci-bot")
     ac.set_defaults(func=cmd_automation_state_commit)
 
+    ec = asub.add_parser("exports-commit", help="Copy ai-report exports into phase3/export and commit/push (personal bot repo only)")
+    ec.add_argument("--export-dir", required=True)
+    ec.add_argument("--repo-dir", default=".")
+    ec.add_argument("--dry-run", action="store_true")
+    ec.add_argument("--allowed-owner", default="li159362")
+    ec.add_argument("--allowed-repo", default="ascend-sglang-ci-bot")
+    ec.set_defaults(func=cmd_automation_exports_commit)
+
     args = parser.parse_args(argv)
     try:
         return args.func(args)
@@ -550,6 +559,19 @@ def cmd_day(args: argparse.Namespace) -> int:
     )
     for p in facts["problems"]:
         print(f"  {p['id']} [{p['kind']}] {p['title']} — {p['status']} ({','.join(p.get('workflows') or [])})", file=sys.stderr)
+    return 0
+
+
+
+def cmd_automation_exports_commit(args: argparse.Namespace) -> int:
+    result = commit_exports(
+        args.export_dir,
+        args.repo_dir,
+        dry_run=bool(args.dry_run),
+        allowed_owner=args.allowed_owner,
+        allowed_repo=args.allowed_repo,
+    )
+    print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
 

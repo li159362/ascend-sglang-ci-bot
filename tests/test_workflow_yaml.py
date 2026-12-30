@@ -72,9 +72,10 @@ def test_fast_state_and_publish_permissions_and_no_publish() -> None:
     finalize = data["jobs"]["finalize-fast"]
     assert finalize["steps"][0]["with"]["persist-credentials"] is True
     assert finalize["steps"][0]["with"]["fetch-depth"] == 0  # rebase retry needs history
-    finalize_run = str(finalize["steps"][-1]["run"])
-    assert "state-commit --kind fast" in finalize_run
-    assert ".ci-state/automation.json" in finalize["steps"][-1]["name"]
+    state_step = next(s for s in finalize["steps"] if ".ci-state/automation.json" in str(s.get("name", "")))
+    assert "state-commit --kind fast" in str(state_step["run"])
+    export_step = next(s for s in finalize["steps"] if "Commit AI report exports" in str(s.get("name", "")))
+    assert "exports-commit" in str(export_step["run"])
     assert "inputs.no_publish != true" in finalize["if"]
     ev_run = next(s for s in data["jobs"]["evidence"]["steps"] if "automation evidence" in str(s.get("run", "")))
     assert "--deep-state" in ev_run["run"]

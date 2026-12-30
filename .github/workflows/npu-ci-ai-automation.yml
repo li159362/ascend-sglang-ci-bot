@@ -212,6 +212,13 @@ jobs:
           name: automation-prepare
           path: out/prepare-dl
 
+      - name: Download fast dashboard export
+        if: needs.evidence.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: dashboard-export-fast
+          path: out/export
+
       - name: Pick fast state artifact
         id: pick
         run: |
@@ -227,6 +234,13 @@ jobs:
           git config --global user.name "npu-ci-bot"
           git config --global user.email "npu-ci-bot@users.noreply.github.com"
           python -m npu_ci_bot.cli automation state-commit --kind fast --state "${{ steps.pick.outputs.state_file }}" --repo-dir .
+
+      - name: Commit AI report exports (personal bot repo only)
+        if: needs.evidence.result == 'success'
+        run: |
+          git config --global user.name "npu-ci-bot"
+          git config --global user.email "npu-ci-bot@users.noreply.github.com"
+          python -m npu_ci_bot.cli automation exports-commit --export-dir out/export --repo-dir .
 
   dispatch-deep:
     name: Dispatch deep workflow (only changed+needed, no active deep run)

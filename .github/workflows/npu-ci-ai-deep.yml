@@ -369,7 +369,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: true
+          fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
@@ -414,3 +415,9 @@ jobs:
           name: dashboard-export-deep
           path: out/export
           if-no-files-found: error
+
+      - name: Commit AI report exports (personal bot repo only)
+        run: |
+          git config --global user.name "npu-ci-bot"
+          git config --global user.email "npu-ci-bot@users.noreply.github.com"
+          python -m npu_ci_bot.cli automation exports-commit --export-dir out/export --repo-dir .

@@ -1589,3 +1589,85 @@ def commit_state(
     if push.returncode != 0:
         raise AutomationError(f"state push failed: {redact_secrets((push.stdout or '') + (push.stderr or ''))[-400:]}")
     return {"committed": True, "target": str(target), "pushed": True, "kind": kind, "retried": retried}
+
+
+def commit_exports(
+    export_dir: str | Path,
+    repo_dir: str | Path,
+    *,
+    dry_run: bool = False,
+    allowed_owner: str = DEFAULT_STATE_OWNER,
+    allowed_repo: str | None = DEFAULT_STATE_REPO_NAME,
+    message: str = "chore: update AI report exports",
+    runner: Any = None,
+) -> dict:
+    """Copy exported AI reports to ``phase3/export`` and commit/push (guarded).
+
+    The dashboard deploy workflow reads these public files from the personal
+    bot repo so fast/deep reports reach the live site without a dashboard token.
+    Only ``phase3/export/ai-report-*.json`` + ``index.json`` are touched; any
+    other repo (including sglang) is refused.
+    """
+    from .publish import write_report_index
+
+    source = Path(export_dir)
+    if not source.is_dir():
+        raise AutomationError(f"export dir not found: {source}")
+    reports = sorted(source.glob("ai-report-*.json"))
+    if not reports:
+        raise AutomationError(f"no ai-report-*.json in {source}")
+    repo = Path(repo_dir)
+    if not repo.is_dir():
+        raise AutomationError(f"repo dir not found: {repo}")
+
+    def git(args: list[str]):
+        cmd = ["git", "-C", str(repo), *args]
+        if runner is not None:
+            return runner(cmd, None)
+        return subprocess.run(cmd, capture_output=True, text=True, check=False)
+
+    proc = git(["config", "--get", "remote.origin.url"])
+    if proc.returncode != 0:
+        raise AutomationError("repo has no origin remote; refusing to commit exports")
+    assert_state_commit_remote(proc.stdout.strip(), allowed_owner=allowed_owner, allowed_repo=allowed_repo)
+
+    target = repo / "phase3" / "export"
+    target.mkdir(parents=True, exist_ok=True)
+    written: list[str] = []
+    for rp in reports:
+        try:
+            data = json.loads(rp.read_text(encoding="utf-8"))
+        except Exception as exc:
+            raise AutomationError(f"invalid export JSON {rp.name}: {exc}") from exc
+        if not isinstance(data, dict) or data.get("schema_version") != "ai-report-v1" or not data.get("date"):
+            raise AutomationError(f"invalid AI report {rp.name}")
+        dst = target / rp.name
+        dst.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        written.append(rp.name)
+    write_report_index(target)
+    if dry_run:
+        return {"committed": False, "dry_run": True, "would_commit": True, "target": str(target), "files": written}
+    add = git(["add", "--", "phase3/export"])
+    if add.returncode != 0:
+        raise AutomationError("export add failed: " + str(redact_secrets((add.stderr or add.stdout or "").strip()))[-300:])
+    diff = git(["diff", "--cached", "--quiet", "--", "phase3/export"])
+    if diff.returncode == 0:
+        return {"committed": False, "reason": "exports unchanged", "target": str(target), "files": written}
+    commit = git(["commit", "-m", message, "--", "phase3/export"])
+    if commit.returncode != 0:
+        raise AutomationError("export commit failed: " + str(redact_secrets((commit.stdout or "") + (commit.stderr or ""))[-400:]))
+    branch_proc = git(["rev-parse", "--abbrev-ref", "HEAD"])
+    branch = (branch_proc.stdout or "").strip() or "main"
+    if branch == "HEAD":
+        branch = "main"
+    push = git(["push", "origin", "HEAD"])
+    retried = False
+    if push.returncode != 0:
+        retried = True
+        pull = git(["pull", "--rebase", "--autostash", "origin", branch])
+        if pull.returncode != 0:
+            raise AutomationError("export rebase before push failed: " + str(redact_secrets((pull.stdout or "") + (pull.stderr or ""))[-400:]))
+        push = git(["push", "origin", "HEAD"])
+    if push.returncode != 0:
+        raise AutomationError("export push failed: " + str(redact_secrets((push.stdout or "") + (push.stderr or ""))[-400:]))
+    return {"committed": True, "target": str(target), "files": written, "pushed": True, "retried": retried}
