@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2026-12-30T03:02:11Z",
+  "updated_at": "2026-12-30T03:53:07Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -30,6 +30,161 @@
           "error": null,
           "completed_at": "2026-12-30T03:02:11Z",
           "run_id": "52664622398"
+        }
+      }
+    },
+    "2026-12-29": {
+      "problems": {
+        "R1d940b06": {
+          "signature": "f5c7a17c9293250cbb8f1ab0421df0fd854c6076578db3a2dc4cb0dcf2074fdd",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R1d940b06",
+              "triage": "Download the npu-metrics-test_npu_glm_5_3_flash_w8a8_1p1d_16p_mooncake-attempt-1 artifact from run 52332886488 and inspect metrics.json plus node_logs for sgl-router-0, sglang-prefill-0, and sglang-decode-0 around 2026-12-29 01:57 to find the failed request's HTTP status/error and whether a pod restarted or raised an exception. Also check the benchmark stdout for a printed output.error traceback. Rerun test_npu_glm_5_3_flash_w8a8_1p1d_16p_mooncake.py; if it passes with clean node logs, treat the failure as transient/flaky and add explicit per-request error logging to run_bench_server_traffic for the next occurrence.",
+              "notes": "Reviewed the 105 commits in 699b344fc7..c986253d15, including NPU memory-pool/draft KV write changes (c071695923), mem_cache/scheduler refactors (629733741f, 1733892fe6, aa746f819b, 38eaf91bae, e83c772cbd), speculative worker refactors (080b673cc2, 0863e98bf0), and PD/HiCache changes. The test file is unchanged in the range, and the earlier failure at 51621171189 followed by three passes means no single range commit explains the intermittent 95/96 result. Later fixes such as #61541, #46935, and #62631 were checked but are not tied to a failed benchmark request without the node logs.",
+              "hypothesis": {
+                "confidence": "LOW",
+                "text": "No code-level cause can be verified: the job only reports that 95 of 96 generated-shared-prefix benchmark requests succeeded, while the test file and benchmark client are unchanged across the range. The same test failed earlier at run 51621171189 and then passed three times before failing again, so a transient request-level server failure or infrastructure issue is the best-supported explanation.",
+                "disconfirming": "The failing request's error and the pod/node logs are in the run artifact but not readable here; without them a rare regression in the many PD/HiCache/speculative changes in the commit range cannot be excluded."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162174320313",
+                "https://github.com/sgl-project/sglang/actions/runs/52332886488",
+                "https://github.com/sgl-project/sglang/actions/runs/52134850847",
+                "https://github.com/sgl-project/sglang/actions/runs/51621171189",
+                "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/test/registered/npu/basic_function/HiCache/mooncake/test_npu_glm_5_3_flash_w8a8_1p1d_16p_mooncake.py",
+                "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...c986253d154ce5ef53346d18f13163242b45aa61"
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2026-12-30T03:53:07Z",
+          "run_id": "52671824224"
+        },
+        "R26166e8d": {
+          "signature": "c74b6d38b87b18c13d2b6d080195363a8a1970082227151c46165a0922651b65",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R26166e8d",
+              "triage": "Re-run the temporarily disabled Kimi-K3 32P decode-prefix case on a commit containing #62653 (235fa4ea2b) and check that mean TPOT returns to <=31 ms and accept length recovers; if it still fails, inspect the first-failing job's metrics/logs to separate the initial Dec25 failure from the post-#53224 acceptance regression before re-enabling the suites disabled in #62322.",
+              "notes": "Checked all 92 commits in the compare range. #52503 only changes the aux hidden stream for speculators-format DSpark drafts; the RadixArk/Kimi-K3-DSpark config has no speculators_model_type/transformer_layer_config so it falls back to the default attn_res stream. Other NPU commits in range (#54400, #60692) target DeepSeek-V4/V4.1 and do not touch Kimi K3 or DSpark runtime. No timeline-valid suspect was found for the first failure; #53224 is a later change whose regression is documented and fixed by #62653.",
+              "hypothesis": {
+                "confidence": "LOW",
+                "text": "No merged PR in the last-pass..first-fail range explains the first failure. The continuing TPOT failure and accept-length collapse match the DSpark graph-replay regression reported in https://github.com/sgl-project/sglang/pull/62653 and fixed by https://github.com/sgl-project/sglang/commit/235fa4ea2b9c22f06292704ef0cd85c42dc19853, but the cited introducing change https://github.com/sgl-project/sglang/pull/53224 merged after the first failing run.",
+                "disconfirming": "The first failing run 51811787384 was created 2026-12-25T16:05:55Z at commit 29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c, while https://github.com/sgl-project/sglang/commit/15875e035f63387ba17d02f4787c601e7b837506 (#53224) merged 2026-12-26T01:17:17Z and is not an ancestor of that commit."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162150092181",
+                "https://github.com/sgl-project/sglang/compare/6512f42f98969fc425e662618e0898a4554a1ac6...29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+                "https://github.com/sgl-project/sglang/blob/29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py",
+                "https://github.com/sgl-project/sglang/pull/62653",
+                "https://github.com/sgl-project/sglang/commit/235fa4ea2b9c22f06292704ef0cd85c42dc19853",
+                "https://github.com/sgl-project/sglang/pull/53224",
+                "https://github.com/sgl-project/sglang/commit/15875e035f63387ba17d02f4787c601e7b837506",
+                "https://github.com/sgl-project/sglang/pull/62322",
+                "https://github.com/sgl-project/sglang/pull/52503",
+                "https://github.com/sgl-project/sglang/commit/862998eb0f2351efc80186d999c544171192ca58"
+              ],
+              "fixes": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 62653,
+                  "depends_on_suspect": 53224,
+                  "evidence": "PR #62653 reports that after #53224 enabled in-graph DSpark acceptance on NPU, shared seq_lens were overwritten during graph replay and Kimi K3 W4A8 acceptance fell from 4.33 to 1.35; the merged fix allocates a separate seq_lens buffer for DSpark target verification."
+                }
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2026-12-30T03:53:07Z",
+          "run_id": "52671824224"
+        },
+        "R78b74b3a": {
+          "signature": "9d3ce51de8aa5c013c5ae4eac78840b86802623b27061e19c1825e1d1e4483a9",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R78b74b3a",
+              "triage": "Inspect artifact 18101517387 from run 52332886488 to recover the failed metric/assertion and pod logs, then compare TTFT and throughput with passing run 52134850847. Determine whether the job actually used kernel package 2026.12.0.post11, rerun on a clean 4-node A3 allocation while recording node health and container/kernel versions, and if it reproduces, bisect post10 versus post11 KDA/prefill kernels. Re-enable the suite only after confirming the failure no longer occurs.",
+              "notes": "Checked the 105-commit range and ruled out NPU prefix-write change 699b344fc7...c071695923 (prefill uses --disable-radix-cache and no speculative decoding), qwen3.8 attention change 086bb7e050 (opt-in env var unset), unlimited-OCR ring SWA change 77f0a90153 (guarded off), and AMD/Intel/NVIDIA-only or unrelated refactors. PR #62653 fixes the DSpark acceptance-length regression seen in the sibling decode-prefix test, which predates this range and does not explain this non-speculative prefill failure.",
+              "hypothesis": {
+                "confidence": "LOW",
+                "text": "No single in-range PR can be verified as the cause: the job only reports the generic 'The test result was FAILED!' and the metrics/pod-log artifact is inaccessible, so the evidence points most strongly to an unconfirmed performance or environment failure. The sibling decode-prefix regression predates this range and is attributed to DSpark acceptance-length collapse, which does not apply to this non-speculative prefill test.",
+                "disconfirming": "The exact failed metric or assertion is unknown, the previous five prefill runs passed, and many other NPU jobs passed in the same run; the only timeline-valid runtime change is a kernel package tag bump with no direct evidence it affected this job."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162134269286",
+                "https://github.com/sgl-project/sglang/actions/runs/52134850847",
+                "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...c986253d154ce5ef53346d18f13163242b45aa61",
+                "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1_prefill.py",
+                "https://github.com/sgl-project/sglang/pull/62273",
+                "https://github.com/sgl-project/sglang/commit/6cc727d59eda6e1cd8046c70ef11260424fcd902",
+                "https://github.com/sgl-project/sglang/pull/62322",
+                "https://github.com/sgl-project/sglang/pull/62653"
+              ],
+              "suspects": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 62273,
+                  "sha": "6cc727d59eda6e1cd8046c70ef11260424fcd902",
+                  "confidence": "LOW",
+                  "evidence": "Bumps SGLANG_KERNEL_NPU_TAG from 2026.12.0.post10 to 2026.12.0.post11 in Docker/CI dependency installation and release workflows; it is the only in-range NPU-wide runtime binary change, so a kernel-package regression could affect the non-speculative prefill run. It does not modify Python model or test code.",
+                  "last_pass_sha": "699b344fc796b024ac3a96d2e6a167d23645d96d",
+                  "first_fail_sha": "c986253d154ce5ef53346d18f13163242b45aa61",
+                  "related_prs": []
+                }
+              ],
+              "fixes": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 62322,
+                  "evidence": "Known mitigation, not a root-cause fix: merged after the failure and comments out the Kimi-K3 32P multi-node mix matrix entries, including this prefill suite, in nightly-test-npu.yml; it prevents the job from running but does not address the underlying prefill performance failure."
+                }
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2026-12-30T03:53:07Z",
+          "run_id": "52671824224"
+        },
+        "Rcd40d610": {
+          "signature": "8bdd7350e6f3113414314d57a0d12eca894606f8aff8a4ddfb43c3764f872710",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "Rcd40d610",
+              "title": "deepseek_v4_pro w4a8 pd gpqa accuracy 0.0 vs 0.9108 threshold",
+              "status": "first seen today",
+              "triage": "Open the job log to check whether the model loaded and eval ran, inspect for empty predictions or request errors, and rerun this test at the last-pass commit to separate environment from code.",
+              "hypothesis": {
+                "confidence": "MEDIUM",
+                "text": "An accuracy of 0.0 suggests the eval produced no valid predictions rather than a small accuracy drop, pointing to a model/eval setup or load failure more than a subtle code regression.",
+                "disconfirming": "none found"
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161268437350",
+                "https://github.com/sgl-project/sglang/actions/runs/51972598113",
+                "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/accuracy/deepseek_v4_pro/test_npu_deepseek_v4_pro_0813_w4a8_1p1d_32p_gpqa.py"
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2026-12-30T03:53:07Z",
+          "run_id": "52671824224"
+        },
+        "Rde9dfa11": {
+          "signature": "08d96c3befc5761b3996116db915be31304aa82444e00800730301e0e9fc9689",
+          "status": "failed",
+          "candidates": [],
+          "error": "deep OpenCode job failed or timed out (see job logs)",
+          "completed_at": "2026-12-30T03:53:07Z",
+          "run_id": "52671824224"
         }
       }
     }
