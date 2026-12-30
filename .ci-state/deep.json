@@ -1,16 +1,35 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2026-12-30T02:15:33Z",
+  "updated_at": "2026-12-30T03:02:11Z",
   "days": {
     "2026-12-30": {
       "problems": {
         "R1376c7c3": {
           "signature": "37fb4a283244df600ef6764280b8bf0d6840e340f54b18c6f7c1de5478dc4253",
-          "status": "failed",
-          "candidates": [],
-          "error": "deep OpenCode job failed or timed out (see job logs)",
-          "completed_at": "2026-12-30T02:15:33Z",
-          "run_id": "52660040570"
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R1376c7c3",
+              "triage": "Pull the archived node logs and previous container logs for the prefill-1 pod (exit code, OOMKilled status, pod events, last stderr before restart). Check node memory and huge-page pressure for that pod, then rerun the job. If the container log contains a Python or NPU runtime stack, use it to scope the suspect commit; otherwise treat this run as an infrastructure/pod failure.",
+              "notes": "Checked the unchanged test file across 699b344fc7..3790cd2c35 and the NPU, MoE, mem_cache/HiCache, PP, speculative, and PD commits in that range. None can be tied to the prefill-1 restart without the container crash log, so no suspect is proposed.",
+              "hypothesis": {
+                "confidence": "LOW",
+                "text": "The job log only shows the prefill-1 container in the multi-node PD deployment restarting twice during the Run test step, aborting monitoring before any test result was produced. No crash reason, stack trace, or failing test function is available in the evidence, so no code cause can be verified.",
+                "disconfirming": "The same test passed at run 52134850847, and the GLM-5.3 32P PD prefill/decode perf case in the same run 52560165198 passed, so this is not a universal model failure; however, pod and previous-container logs for prefill-1 are not accessible, so a node-level issue such as an OOM kill cannot be distinguished from a regression."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/52560165198/job/162813294073",
+                "https://github.com/sgl-project/sglang/actions/runs/52560165198",
+                "https://github.com/sgl-project/sglang/actions/runs/52134850847",
+                "https://github.com/sgl-project/sglang/blob/3790cd2c354c7076b1607ba96a41ac9dc57f7c99/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py",
+                "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...3790cd2c354c7076b1607ba96a41ac9dc57f7c99"
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2026-12-30T03:02:11Z",
+          "run_id": "52664622398"
         }
       }
     }
