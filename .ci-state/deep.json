@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2026-12-30T21:12:28Z",
+  "updated_at": "2026-12-30T22:58:21Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -440,6 +440,70 @@
           "error": null,
           "completed_at": "2026-12-30T21:12:28Z",
           "run_id": "52839787876"
+        },
+        "Rde9dfa11": {
+          "signature": "566f9b545d8b464612f58582905c80f5282bb828a257a0613b0cc9442555d604",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "Rde9dfa11",
+              "triage": "Retrieve archived pod logs and artifacts for jobs 163563518809 and 162013462477: inspect router, prefill, and decode logs for the first process failing before port 8000 binds (HCCL/Mooncake/HiCache setup hang, OOM, or traceback), and identify whether `wait_for_all_ports_ready` or `popen_launch_server` hit its 3600s timeout. If the test method did run, extract the evalscope score and confirm the weekday `gsm8k` result against the provisional 0.92 baseline and 0.9108 threshold. Also compare the pod image digest between last pass run 51972598113 and first fail run 52332886488, and check whether the external `lmsysorg/sglang:main-cann9.2.0-a3` image changed despite the Dockerfile/kernel-tag updates targeting `sglang-npu`/`sglang-npu-nightly` tags. If startup is confirmed, bisect the KV/draft startup refactors in the compare range.",
+              "notes": "Target test is unchanged across the compare range. The last pass ran `gpqa_diamond`; first and current weekday runs override to `gsm8k`, making an accuracy threshold mismatch possible, but both failures occur about 3600s after pods reach Running, which matches `LOCAL_TIMEOUT=3600` startup waits in the PD-separation harness. Later merged DCP fix ca9dc5533239d7c1e76116362b2bd3038e191755 is already in the current failing commit, so it is not a sufficient fix. Issue #63213 tracks the sibling PCP case, not this DCP job; no DCP-specific fix PR was identified.",
+              "hypothesis": {
+                "confidence": "LOW",
+                "text": "No single PR is verified. The current and first-failing jobs both fail about 3600s after their pods start Running, matching the 3600s PD-separation server-startup/port-readiness timeouts, so a prefill or decode worker likely hung or crashed before binding its HTTP port rather than completing accuracy evaluation; the generic `The test result was FAILED!` message hides the underlying cause.",
+                "disconfirming": "Pod logs and metrics are inaccessible. An accuracy failure on the weekday `gsm8k` override (threshold 0.9108) or another test exception also prints `FAILED (errors=1)`, because `SGLANG_TEST_MAX_RETRY=0` makes `retry()` wrap any exception including `AssertionError` into a generic `Exception`; the 3600s timing is strong but not conclusive."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163563518809",
+                "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162013462477",
+                "https://github.com/sgl-project/sglang/actions/runs/51972598113",
+                "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...c986253d154ce5ef53346d18f13163242b45aa61",
+                "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_dcp_gpqa.py",
+                "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/python/sglang/test/ascend/e2e/test_npu_multi_node_utils.py",
+                "https://github.com/sgl-project/sglang/blob/c986253d154ce5ef53346d18f13163242b45aa61/python/sglang/test/ascend/e2e/test_npu_accuracy_utils.py",
+                "https://github.com/sgl-project/sglang/pull/61990",
+                "https://github.com/sgl-project/sglang/pull/62264",
+                "https://github.com/sgl-project/sglang/pull/52538"
+              ],
+              "suspects": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 61990,
+                  "sha": "05de8d791e7003f5f82592558d93defe93814a5e",
+                  "confidence": "LOW",
+                  "evidence": "Moves draft KV pools to `HiCacheDraftPlan` and changes draft-pool/retraction setup in `kv_cache_builder.py` and `speculative/base_spec_worker.py`; this case uses NEXTN speculative decoding with HiCache on both prefill and decode, so a startup regression here could leave a worker unhealthy before port 8000 binds.",
+                  "last_pass_sha": "5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3",
+                  "first_fail_sha": "c986253d154ce5ef53346d18f13163242b45aa61",
+                  "related_prs": []
+                },
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 62264,
+                  "sha": "38eaf91baea2efb4d041c064c6c8e7d8f6602972",
+                  "confidence": "LOW",
+                  "evidence": "Simplifies scheduler KV startup stages and two-phase retraction across `scheduler.py`, `tree_cache_builder.py`, and speculative worker setup; both prefill and decode servers run this startup path and a stall during KV initialization would produce the observed 3600s timeout.",
+                  "last_pass_sha": "5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3",
+                  "first_fail_sha": "c986253d154ce5ef53346d18f13163242b45aa61",
+                  "related_prs": []
+                },
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 52538,
+                  "sha": "131c841a002479b44e18df807712ef0e81bafe19",
+                  "confidence": "LOW",
+                  "evidence": "Changes allocation of DSA compress-tail buffers under the KV memory-saver region in `memory_pool.py`; this GLM-5.3 case uses DCP and the DSA/NPU attention path, so the change could affect KV pool setup during server initialization.",
+                  "last_pass_sha": "5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3",
+                  "first_fail_sha": "c986253d154ce5ef53346d18f13163242b45aa61",
+                  "related_prs": []
+                }
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2026-12-30T22:58:21Z",
+          "run_id": "52854884880"
         }
       }
     }
