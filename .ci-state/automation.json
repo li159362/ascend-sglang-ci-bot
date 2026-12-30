@@ -1,9 +1,9 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": "2026-12-30T02:03:41Z",
+  "updated_at": "2026-12-30T02:33:45Z",
   "days": {
     "2026-12-30": {
-      "last_checked_at": "2026-12-30T02:03:01Z",
+      "last_checked_at": "2026-12-30T02:33:45Z",
       "last_checked_signature": "cf5861c5e7d50926f8e1784a56d163654bbb1b5821d93ab04a9ca43a98bf7375",
       "last_published_at": "2026-12-30T02:03:41Z",
       "last_published_signature": "cf5861c5e7d50926f8e1784a56d163654bbb1b5821d93ab04a9ca43a98bf7375",
@@ -35,7 +35,14 @@
       ],
       "partial": false,
       "in_progress_runs": [],
-      "pending": null,
+      "pending": {
+        "signature": "cf5861c5e7d50926f8e1784a56d163654bbb1b5821d93ab04a9ca43a98bf7375",
+        "changed": false,
+        "reportable": true,
+        "deep_needed": [],
+        "dispatch_deep": false,
+        "reason": "unchanged"
+      },
       "evidence_meta": {
         "stage": "evidence",
         "mode": null,
