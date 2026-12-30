@@ -117,7 +117,8 @@ def test_deep_workflow_is_dispatch_only_with_single_concurrency() -> None:
     assert "schedule" not in triggers
     assert {"day", "problems", "no_publish"} <= set(triggers["workflow_dispatch"]["inputs"])
     assert "deep" in data["name"].lower()
-    assert data["concurrency"] == {"group": "npu-ci-ai-deep", "cancel-in-progress": False}
+    assert data["concurrency"]["cancel-in-progress"] is False
+    assert str(data["concurrency"]["group"]).startswith("npu-ci-ai-deep")
     perms = data["permissions"]
     assert perms["contents"] == "write"
     assert perms["issues"] == "write"

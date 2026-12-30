@@ -1,4 +1,4 @@
-name: NPU CI deep AI analysis (dispatch-only, one at a time)
+name: NPU CI deep AI analysis (dispatch-only, one at a time per day)
 
 # Dispatch-only deep-analysis workflow.  Fast (npu-ci-ai-automation.yml) decides
 # when to dispatch it; it is never scheduled and is not triggered hourly by itself.
@@ -37,7 +37,8 @@ permissions:
   pull-requests: read  # read-only PR metadata enrichment
 
 concurrency:
-  group: npu-ci-ai-deep
+  # One run per day; different days may backfill in parallel.
+  group: npu-ci-ai-deep-${{ github.event.inputs.day || 'current' }}
   cancel-in-progress: false
 
 env:
