@@ -1,0 +1,217 @@
+{
+  "day": {
+    "status": "RED",
+    "since_last": [],
+    "more": [
+      "All 4 failures are on hardware a3 and first appeared in the same run.",
+      "Three of four are accuracy/performance regressions; one (kimi_k3 gpqa) reports only a generic test failure with no assertion."
+    ],
+    "ask": [
+      "Inspect the failing job logs to get the real assertion/stack for the kimi_k3 gpqa failure.",
+      "Bisect the 101-commit range between 5e7e60ed1a and 699b344fc7 for each regression.",
+      "Confirm the deepseek_v4_pro gpqa 0.0 score is an eval/model-load issue, not a code regression."
+    ],
+    "new": "First dry-run: 4 NPU failures in run 52134850847 at commit 699b344fc7, all previously passing (last pass 51972598113).",
+    "workflows": {
+      "nightly-test-npu.yml": "4 jobs failed, all hardware=a3; check-all-jobs excluded."
+    }
+  },
+  "problems": {
+    "R26166e8d": {
+      "title": "kimi_k3 w4a8 decode prefix latency regressed to 74.2 vs 31.0 threshold",
+      "status": "first seen today",
+      "triage": "Open the job log to confirm the measured metric and whether the slowdown is prefill vs decode; bisect the commit range and rerun this single perf test at a midpoint commit.",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "Decode-prefix latency nearly doubled above threshold; a scheduler/attention change in the 101-commit range is the likely cause, but none of the in-range commits listed obviously touch the NPU decode path.",
+        "disconfirming": "none of the 20 in-range commits listed are NPU-tagged; they are AMD/scheduler/spec/mem_cache changes with no obvious decode-prefix link."
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161365501311",
+        "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...699b344fc796b024ac3a96d2e6a167d23645d96d",
+        "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py",
+        "https://github.com/sgl-project/sglang/actions/runs/51811787384/job/160389374318",
+        "https://github.com/sgl-project/sglang/actions/runs/51811787384/job/160228230223",
+        "https://github.com/sgl-project/sglang/compare/6512f42f98969fc425e662618e0898a4554a1ac6...29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+        "https://github.com/sgl-project/sglang/blob/29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py",
+        "https://github.com/sgl-project/sglang/pull/50376",
+        "https://github.com/sgl-project/sglang/pull/62440",
+        "https://github.com/sgl-project/sglang/pull/58280",
+        "https://github.com/sgl-project/sglang/pull/53224",
+        "https://github.com/sgl-project/sglang/pull/62653",
+        "https://github.com/sgl-project/sglang/pull/62322",
+        "https://github.com/sgl-project/sglang/pull/63085"
+      ],
+      "suspects": [
+        {
+          "repo": "sgl-project/sglang",
+          "pr": 50376,
+          "sha": "cc617d86386d4a40fd541b169e4f9fda1c4b0a8f",
+          "confidence": "LOW",
+          "evidence": "Merged after the last pass and before the first fail. #62440's analysis at commit 29b0d26f shows #50376's per-module NPU empty_cache reduced KV capacity (12,032 vs 139,904 tokens on DeepSeek V4 Pro) in the same first-failing run; this 128k shared-prefix test uses a fixed --mem-fraction-static 0.75 and can lose cache headroom. Disconfirming: #62440 did not test Kimi K3 and no first-fail metric is available.",
+          "last_pass_sha": "6512f42f98969fc425e662618e0898a4554a1ac6",
+          "first_fail_sha": "29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+          "related_prs": [
+            62440
+          ]
+        },
+        {
+          "repo": "sgl-project/sglang",
+          "pr": 58280,
+          "sha": "c05a797730205961c3becaf05358ccc6f7606906",
+          "confidence": "LOW",
+          "evidence": "In range and changes Kimi-K3 mamba/KDA checkpoint tracking and speculative decode-tracking defaults, keeping two checkpoints per path and increasing state/write work. Disconfirming: the test measures decode TPOT and the new policy mainly publishes prompt/finish checkpoints; no Kimi log ties it to 74.2 ms.",
+          "last_pass_sha": "6512f42f98969fc425e662618e0898a4554a1ac6",
+          "first_fail_sha": "29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+          "related_prs": []
+        }
+      ],
+      "suspect": {
+        "repo": "sgl-project/sglang",
+        "pr": 50376,
+        "sha": "cc617d86386d4a40fd541b169e4f9fda1c4b0a8f",
+        "confidence": "LOW",
+        "evidence": "Merged after the last pass and before the first fail. #62440's analysis at commit 29b0d26f shows #50376's per-module NPU empty_cache reduced KV capacity (12,032 vs 139,904 tokens on DeepSeek V4 Pro) in the same first-failing run; this 128k shared-prefix test uses a fixed --mem-fraction-static 0.75 and can lose cache headroom. Disconfirming: #62440 did not test Kimi K3 and no first-fail metric is available.",
+        "last_pass_sha": "6512f42f98969fc425e662618e0898a4554a1ac6",
+        "first_fail_sha": "29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+        "related_prs": [
+          62440
+        ]
+      },
+      "fixes": [
+        {
+          "repo": "sgl-project/sglang",
+          "pr": 62440,
+          "depends_on_suspect": 50376,
+          "evidence": "Merged NPU follow-up that skips #50376's per-module empty_cache on NPU; PR text reports restoring KV pool capacity at commit 29b0d26f from 12,032 to 139,904 tokens on Ascend A3. It addresses the in-range NPU memory regression."
+        }
+      ],
+      "fix": {
+        "repo": "sgl-project/sglang",
+        "pr": 62440,
+        "depends_on_suspect": 50376,
+        "evidence": "Merged NPU follow-up that skips #50376's per-module empty_cache on NPU; PR text reports restoring KV pool capacity at commit 29b0d26f from 12,032 to 139,904 tokens on Ascend A3. It addresses the in-range NPU memory regression."
+      },
+      "fix_candidates": [
+        {
+          "repo": "sgl-project/sglang",
+          "pr": 62653,
+          "depends_on_suspect": 53224,
+          "evidence": "Later known fix for the post-#53224 acceptance-length regression: it allocates a separate seq_lens buffer during DSpark target-verify graph capture, restoring average acceptance from 1.35 to 4.33 on this TP64/DP4/block-7 Kimi-K3 configuration. #63085 cites it when proposing to re-enable this suite; #53224 is after the first-fail head and is not a first-fail suspect.",
+          "candidate_only": true,
+          "candidate_reason": "depends on suspect #53224, which was not accepted/verified"
+        }
+      ]
+    },
+    "R6b87cc72": {
+      "title": "EPLB min-rebalancing gsm8k accuracy drops to 0.82 vs 0.86 threshold (Qwen3-30B-A3B-w8a8)",
+      "status": "first seen today",
+      "triage": "Check the test's rebalancing threshold configuration and whether the w8a8 weights changed; bisect the commit range on this gsm8k accuracy test.",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "Accuracy fell below the 0.86 threshold; a change to expert-parallel load-balancing (EPLB) rebalancing behavior or the w8a8 quantization path in the 101-commit range may have reduced model accuracy.",
+        "disconfirming": "the in-range commits listed do not mention EPLB or Qwen3 quantization, so the offending change is not yet identified."
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211",
+        "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...699b344fc796b024ac3a96d2e6a167d23645d96d",
+        "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847",
+        "https://github.com/sgl-project/sglang/actions/runs/51972598113"
+      ]
+    },
+    "R9bfccee5": {
+      "title": "kimi_k3 w4a8 gpqa accuracy test fails (generic script/test failure)",
+      "status": "first seen today",
+      "triage": "Open the job log to extract the real assertion or stack trace; compare against the passing run 51972598113 for the same test.",
+      "hypothesis": {
+        "confidence": "LOW",
+        "text": "Only a generic 'test result FAILED' is captured with no assertion, so the actual failure mode is unknown; needs the full job log to determine whether it is an accuracy drop, a crash, or an infra/eval harness error.",
+        "disconfirming": "none found"
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161336051410",
+        "https://github.com/sgl-project/sglang/actions/runs/51972598113",
+        "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/accuracy/kimi_k3/test_npu_kimi_k3_w4a8_32p_gpqa.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847",
+        "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...699b344fc796b024ac3a96d2e6a167d23645d96d",
+        "https://github.com/sgl-project/sglang/pull/62653",
+        "https://github.com/sgl-project/sglang/commit/235fa4ea2b9c22f06292704ef0cd85c42dc19853",
+        "https://github.com/sgl-project/sglang/pull/62487"
+      ],
+      "fixes": [
+        {
+          "repo": "sgl-project/sglang",
+          "pr": 62653,
+          "evidence": "Allocates a separate seq_lens buffer for the NPU DSpark target-verify graph, preventing attention metadata from overwriting the prefix lengths used by in-graph acceptance; verified on Kimi-K3 W4A8 4-node Ascend A3 TP64 DP4 block-7, the same deployment shape as this test."
+        }
+      ],
+      "fix": {
+        "repo": "sgl-project/sglang",
+        "pr": 62653,
+        "evidence": "Allocates a separate seq_lens buffer for the NPU DSpark target-verify graph, preventing attention metadata from overwriting the prefix lengths used by in-graph acceptance; verified on Kimi-K3 W4A8 4-node Ascend A3 TP64 DP4 block-7, the same deployment shape as this test."
+      }
+    },
+    "Rcd40d610": {
+      "title": "deepseek_v4_pro w4a8 pd gpqa accuracy 0.0 vs 0.9108 threshold",
+      "status": "first seen today",
+      "triage": "Open the job log to check whether the model loaded and eval ran (vs empty predictions); rerun against the last-pass commit to isolate environment vs code.",
+      "hypothesis": {
+        "confidence": "MEDIUM",
+        "text": "A 0.0 score suggests the eval produced no valid predictions rather than a small accuracy drop, pointing to a model/eval setup or load failure more than a subtle regression.",
+        "disconfirming": "none found"
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161268437350",
+        "https://github.com/sgl-project/sglang/actions/runs/51972598113",
+        "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/accuracy/deepseek_v4_pro/test_npu_deepseek_v4_pro_0813_w4a8_1p1d_32p_gpqa.py",
+        "https://github.com/sgl-project/sglang/pull/50376",
+        "https://github.com/sgl-project/sglang/commit/cc617d86386d4a40fd541b169e4f9fda1c4b0a8f",
+        "https://github.com/sgl-project/sglang/pull/62440",
+        "https://github.com/sgl-project/sglang/commit/ead3da436f5a4e357ba84202834954d4e97b230d",
+        "https://github.com/sgl-project/sglang/actions/runs/51811787384/job/160228230223"
+      ],
+      "suspects": [
+        {
+          "repo": "sgl-project/sglang",
+          "pr": 50376,
+          "sha": "cc617d86386d4a40fd541b169e4f9fda1c4b0a8f",
+          "confidence": "MEDIUM",
+          "evidence": "The change adds current_platform.empty_cache() after each module post-load hook in device_loading_context. PR #62440 states that after #50376 the DeepSeek V4 Pro W4A8 nightly on Ascend A3 reported zero accuracy and that the failing job 51811787384/job/160228230223 had only a 10,112-token KV limit, rejecting all 200 requests before generation.",
+          "last_pass_sha": "6512f42f98969fc425e662618e0898a4554a1ac6",
+          "first_fail_sha": "29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+          "related_prs": []
+        }
+      ],
+      "suspect": {
+        "repo": "sgl-project/sglang",
+        "pr": 50376,
+        "sha": "cc617d86386d4a40fd541b169e4f9fda1c4b0a8f",
+        "confidence": "MEDIUM",
+        "evidence": "The change adds current_platform.empty_cache() after each module post-load hook in device_loading_context. PR #62440 states that after #50376 the DeepSeek V4 Pro W4A8 nightly on Ascend A3 reported zero accuracy and that the failing job 51811787384/job/160228230223 had only a 10,112-token KV limit, rejecting all 200 requests before generation.",
+        "last_pass_sha": "6512f42f98969fc425e662618e0898a4554a1ac6",
+        "first_fail_sha": "29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+        "related_prs": []
+      },
+      "fixes": [
+        {
+          "repo": "sgl-project/sglang",
+          "pr": 62440,
+          "depends_on_suspect": 50376,
+          "evidence": "Skips the per-module pointer snapshots and empty_cache() calls in device_loading_context on NPU, restoring the KV pool sizing lost after #50376. Merged as ead3da436f5a4e357ba84202834954d4e97b230d."
+        }
+      ],
+      "fix": {
+        "repo": "sgl-project/sglang",
+        "pr": 62440,
+        "depends_on_suspect": 50376,
+        "evidence": "Skips the per-module pointer snapshots and empty_cache() calls in device_loading_context on NPU, restoring the KV pool sizing lost after #50376. Merged as ead3da436f5a4e357ba84202834954d4e97b230d."
+      }
+    }
+  },
+  "regroup": [],
+  "split": [],
+  "meta": {
+    "stage": "merged"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "errors": [],
+  "warnings": [],
+  "downgraded": [
+    "R26166e8d: suspect confidence MEDIUM lowered to hypothesis LOW",
+    "Rcd40d610: suspect confidence HIGH lowered to hypothesis MEDIUM"
+  ],
+  "dropped": [],
+  "timeline": [
+    {
+      "problem_id": "R26166e8d",
+      "pr": 50376,
+      "sha": "cc617d86386d4a40fd541b169e4f9fda1c4b0a8f",
+      "status": "accepted",
+      "basis": "ancestor",
+      "reason": "commit cc617d8638 is an ancestor of first-fail commit 29b0d26f62 and was not present at last-pass commit 6512f42f98",
+      "merged_at": "2026-12-25T05:20:32Z",
+      "first_fail_sha": "29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+      "last_pass_sha": "6512f42f98969fc425e662618e0898a4554a1ac6"
+    },
+    {
+      "problem_id": "R26166e8d",
+      "pr": 58280,
+      "sha": "c05a797730205961c3becaf05358ccc6f7606906",
+      "status": "accepted",
+      "basis": "ancestor",
+      "reason": "commit c05a797730 is an ancestor of first-fail commit 29b0d26f62 and was not present at last-pass commit 6512f42f98",
+      "merged_at": "2026-12-25T05:05:56Z",
+      "first_fail_sha": "29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+      "last_pass_sha": "6512f42f98969fc425e662618e0898a4554a1ac6"
+    },
+    {
+      "problem_id": "Rcd40d610",
+      "pr": 50376,
+      "sha": "cc617d86386d4a40fd541b169e4f9fda1c4b0a8f",
+      "status": "accepted",
+      "basis": "ancestor",
+      "reason": "commit cc617d8638 is an ancestor of first-fail commit 29b0d26f62 and was not present at last-pass commit 6512f42f98",
+      "merged_at": "2026-12-25T05:20:32Z",
+      "first_fail_sha": "29b0d26f62815a5d2e51cdc7ac3a78ddc9c7db8c",
+      "last_pass_sha": "6512f42f98969fc425e662618e0898a4554a1ac6"
+    }
+  ],
+  "later_candidates": [
+    {
+      "problem_id": "R26166e8d",
+      "repo": "sgl-project/sglang",
+      "pr": 62653,
+      "depends_on_suspect": 53224,
+      "evidence": "Later known fix for the post-#53224 acceptance-length regression: it allocates a separate seq_lens buffer during DSpark target-verify graph capture, restoring average acceptance from 1.35 to 4.33 on this TP64/DP4/block-7 Kimi-K3 configuration. #63085 cites it when proposing to re-enable this suite; #53224 is after the first-fail head and is not a first-fail suspect.",
+      "candidate_only": true,
+      "candidate_reason": "depends on suspect #53224, which was not accepted/verified"
+    }
+  ]
+}

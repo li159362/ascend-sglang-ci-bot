@@ -1,0 +1,38 @@
+{
+  "title": "[CI Monitor] NPU Daily Report - 2026-12-28",
+  "issue": {
+    "number": 1,
+    "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/1",
+    "state": "open",
+    "updated_at": "2026-12-30T06:07:22Z"
+  },
+  "no_publish": false,
+  "export": "C:\\Users\\lxb\\.dsh\\tmp\\export-1228\\ai-report-2026-12-28.json",
+  "index": {
+    "available": true,
+    "generated_at": "2026-12-30T06:07:26Z",
+    "dates": [
+      "2026-12-28"
+    ],
+    "latest": "2026-12-28",
+    "source_issue_repo": "li159362/ascend-sglang-ci-bot",
+    "issues": [
+      {
+        "date": "2026-12-28",
+        "number": 1,
+        "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/1",
+        "status": "open",
+        "updated_at": "2026-12-30T06:07:22Z"
+      }
+    ]
+  },
+  "issue_comments": {
+    "total": 0,
+    "included": 0,
+    "excluded_bot": 0,
+    "excluded_bot_logins": [],
+    "issue_number": 1,
+    "include_bots": false
+  },
+  "comments_error": null
+}
