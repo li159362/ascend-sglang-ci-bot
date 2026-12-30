@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2026-12-30T06:06:57Z",
+  "updated_at": "2026-12-30T16:53:10Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -381,6 +381,37 @@
           "error": null,
           "completed_at": "2026-12-30T04:10:28Z",
           "run_id": "52671819753"
+        }
+      }
+    },
+    "2026-12-31": {
+      "problems": {
+        "R6b87cc72": {
+          "signature": "558bbb14c60eb7c65114f68383cf4db2f7c3c061b71f032250073c7bb9f9b308",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R6b87cc72",
+              "title": "EPLB Qwen3-30B-A3B-w8a8 gsm8k accuracy is 0.82 vs 0.86 threshold",
+              "status": "new; passed the previous 5 nightlies and failed first in run 52134850847",
+              "triage": "Check the job log for whether gsm8k evaluation completed fully and whether EPLB rebalancing logs match expectations; bisect the 101-commit range using this test.",
+              "hypothesis": {
+                "confidence": "LOW",
+                "text": "Accuracy measured 0.82 against a 0.86 threshold on the EPLB Qwen3-30B-A3B-w8a8 test; the evidence does not tie this drop to a specific commit or to rebalancing behavior.",
+                "disconfirming": "The listed in-range commits do not mention EPLB or Qwen3 quantization, and this is a single failure after 5 passes."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211",
+                "https://github.com/sgl-project/sglang/compare/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3...699b344fc796b024ac3a96d2e6a167d23645d96d",
+                "https://github.com/sgl-project/sglang/blob/699b344fc796b024ac3a96d2e6a167d23645d96d/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py",
+                "https://github.com/sgl-project/sglang/actions/runs/51972598113"
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2026-12-30T16:53:10Z",
+          "run_id": "52794880185"
         }
       }
     }
