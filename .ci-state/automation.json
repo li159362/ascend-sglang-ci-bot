@@ -1,5 +1,50 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": null,
-  "days": {}
+  "updated_at": "2026-12-30T02:03:41Z",
+  "days": {
+    "2026-12-30": {
+      "last_checked_at": "2026-12-30T02:03:01Z",
+      "last_checked_signature": "cf5861c5e7d50926f8e1784a56d163654bbb1b5821d93ab04a9ca43a98bf7375",
+      "last_published_at": "2026-12-30T02:03:41Z",
+      "last_published_signature": "cf5861c5e7d50926f8e1784a56d163654bbb1b5821d93ab04a9ca43a98bf7375",
+      "last_evidence_at": "2026-12-30T02:03:41Z",
+      "last_evidence_signature": "cf5861c5e7d50926f8e1784a56d163654bbb1b5821d93ab04a9ca43a98bf7375",
+      "problem_signatures": {
+        "R1376c7c3": "37fb4a283244df600ef6764280b8bf0d6840e340f54b18c6f7c1de5478dc4253"
+      },
+      "runs": [
+        {
+          "id": 52603835593,
+          "workflow": "nightly-pr-test-npu.yml",
+          "status": "completed",
+          "conclusion": "success",
+          "head_sha": "4775d5672993396156efed5e87f1d007e8715b3a",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52603835593"
+        },
+        {
+          "id": 52560165198,
+          "workflow": "nightly-test-npu.yml",
+          "status": "completed",
+          "conclusion": "failure",
+          "head_sha": "3790cd2c354c7076b1607ba96a41ac9dc57f7c99",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52560165198"
+        }
+      ],
+      "problems": [
+        "R1376c7c3"
+      ],
+      "partial": false,
+      "in_progress_runs": [],
+      "pending": null,
+      "evidence_meta": {
+        "stage": "evidence",
+        "mode": null,
+        "evidence_mode": null,
+        "fallback": false,
+        "deep_candidates_used": []
+      },
+      "deep_candidates_used": [],
+      "publish_stage": "fast"
+    }
+  }
 }
