@@ -413,7 +413,7 @@ def test_commit_state_guards_remote_and_supports_fast_and_deep_dry_run(tmp_path:
     save_state(fast_state, empty_state())
     out = commit_state(fast_state, repo, dry_run=True)
     assert out["kind"] == "fast" and out["would_commit"] is True
-    assert out["target"].endswith(".ci-state/automation.json")
+    assert Path(out["target"]).as_posix().endswith(".ci-state/automation.json")
     assert not (repo / ".ci-state" / "automation.json").exists()
 
     deep_state = tmp_path / "deep.json"
