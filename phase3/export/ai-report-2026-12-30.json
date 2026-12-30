@@ -1,23 +1,19 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2026-12-30",
-  "generated_at": "2026-12-30T08:53:47Z",
+  "generated_at": "2026-12-30T09:03:21Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 3,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/3",
     "state": "open",
-    "updated_at": "2026-12-30T08:53:46Z"
+    "updated_at": "2026-12-30T09:03:20Z"
   },
-  "status": "RED",
-  "tldr": [
-    "Nightly NPU run failed on one multi-node GLM-5.3 accuracy job whose prefill pod restarted twice during startup.",
-    "The nightly-pr-test-npu run 52603835593 passed; run 52709384308 is still in progress, so its results are not yet counted."
-  ],
+  "status": "YELLOW",
+  "tldr": [],
   "ask": [
-    "Check the archived prefill-1 pod logs from job 162813294073 to see why the pod restarted twice during startup: https://github.com/sgl-project/sglang/actions/runs/52560165198/job/162813294073",
-    "Re-run the single failing multi-node accuracy job to check whether the restart is transient.",
-    "Compare startup behavior around the HiCache/Mooncake and KV/mem_cache refactors in the 699b344fc7...3790cd2c35 range if the restart recurs: https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...3790cd2c354c7076b1607ba96a41ac9dc57f7c99"
+    "Inspect the archived sglang-prefill-1 pod log from the failing job (https://github.com/sgl-project/sglang/actions/runs/52560165198/job/162813294073) for the restart trigger such as crash, OOM, or HCCL timeout.",
+    "Rerun the nightly job once to check whether the prefill pod restart is transient, since the same test passed on 2026-12-28."
   ],
   "summary": {
     "problems": 1,
@@ -87,18 +83,18 @@
           "branch": "main",
           "head_sha": "66c73aedf5a377331a89a5c903868017a74d2094",
           "created_at": "2026-12-30T08:11:23Z",
-          "conclusion": null,
-          "status": "in_progress",
+          "conclusion": "success",
+          "status": "completed",
           "run_attempt": 1,
           "html_url": "https://github.com/sgl-project/sglang/actions/runs/52709384308",
           "kind": "nightly_pr",
           "failed_jobs": 0,
-          "excluded_jobs": 3,
+          "excluded_jobs": 5,
           "test_problems": 0
         }
       ],
       "failed_jobs": 0,
-      "excluded_jobs": 8,
+      "excluded_jobs": 10,
       "test_problems": 0,
       "infra_problems": 0
     }
@@ -143,27 +139,27 @@
       "branch": "main",
       "head_sha": "66c73aedf5a377331a89a5c903868017a74d2094",
       "created_at": "2026-12-30T08:11:23Z",
-      "conclusion": null,
-      "status": "in_progress",
+      "conclusion": "success",
+      "status": "completed",
       "run_attempt": 1,
       "html_url": "https://github.com/sgl-project/sglang/actions/runs/52709384308",
       "kind": "nightly_pr",
       "failed_jobs": 0,
-      "excluded_jobs": 3,
+      "excluded_jobs": 5,
       "test_problems": 0
     }
   ],
   "problems": [
     {
       "id": "R1376c7c3",
-      "title": "GLM-5.3 w8a8 PCP GPQA multi-node accuracy job aborted after prefill pod restarted twice during startup",
+      "title": "GLM-5.3-w8a8 1P1D PCP accuracy test aborts after prefill pod restarts twice",
       "kind": "test",
       "status": "back",
-      "notes_status": "Fails in today's nightly; last passed on 2026-12-28, and the test file was last changed on 2026-12-24 (before the first-fail commit 3790cd2c35).",
-      "confidence": "LOW",
-      "hypothesis": "The test never reached accuracy evaluation: the multi-node harness aborted during pod log monitoring because prefill pod ascend-52560165198-a94e7995-326d4296kpp9szsx-sglang-prefill-1 restarted 2 times and the target pattern 'sgl-ascend restarted' was never detected. The quoted log does not show why the prefill pod restarted.",
-      "disconfirming": "The same test passed in run 52134850847 on 2026-12-28, and the test file has no commits in the 244-commit range, so this looks intermittent or startup/resource-related rather than a deterministic test-code change; however the pod restart reason is not visible in the available log excerpt.",
-      "triage": "Inspect the archived sglang-prefill-1 pod log from the failed job (and the Kubernetes pod restart reason/events) to determine whether the restart was OOM/KV-cache setup, Mooncake/HiCache handout, or node interruption. Re-run the single job to confirm whether it is transient; if it recurs, bisect the startup-relevant NPU/mem_cache commits in the range.",
+      "notes_status": "Intermittent: passed on 2026-12-28 and failed on 2026-12-30.",
+      "confidence": "MEDIUM",
+      "hypothesis": "The job failed before reporting an accuracy result because monitor_pod_logs observed sglang-prefill-1 restart 2 times and never detected the expected startup pattern, then exited with code 1.",
+      "disconfirming": "No prefill-1 container log is quoted to explain why the pod restarted, and the job page also reports a custom container execution error, so the trigger could be runner or cluster infrastructure rather than SGLang code.",
+      "triage": "Read the archived sglang-prefill-1 pod log for the crash/restart reason, and rerun the job once to determine whether this is transient infrastructure flakiness.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -194,8 +190,8 @@
         "https://github.com/sgl-project/sglang/actions/runs/52560165198/job/162813294073",
         "https://github.com/sgl-project/sglang/actions/runs/52560165198",
         "https://github.com/sgl-project/sglang/actions/runs/52134850847",
-        "https://github.com/sgl-project/sglang/blob/3790cd2c354c7076b1607ba96a41ac9dc57f7c99/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py",
-        "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...3790cd2c354c7076b1607ba96a41ac9dc57f7c99"
+        "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...3790cd2c354c7076b1607ba96a41ac9dc57f7c99",
+        "https://github.com/sgl-project/sglang/blob/3790cd2c354c7076b1607ba96a41ac9dc57f7c99/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py"
       ]
     }
   ],
