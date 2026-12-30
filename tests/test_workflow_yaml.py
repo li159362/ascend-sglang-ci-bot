@@ -27,7 +27,7 @@ def _triggers(data: dict) -> dict:
     return triggers
 
 
-def test_fast_workflow_is_manual_hourly_with_commented_schedule() -> None:
+def test_fast_workflow_is_hourly_schedule_plus_manual() -> None:
     raw, data = _load(FAST)
     triggers = _triggers(data)
     assert set(triggers) == {"workflow_dispatch"}

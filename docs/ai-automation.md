@@ -1,7 +1,7 @@
 # AI automation: hourly fast + separate deep analysis
 
-Status: **implemented in scripts/tests; both workflow schedules are disabled**
-(fast is `workflow_dispatch`-only with a commented hourly cron; deep is
+Status: **implemented + fast hourly schedule enabled**
+(fast runs hourly at `0 * * * *` UTC plus `workflow_dispatch`; deep is
 `workflow_dispatch`-only). No real issue publish and no network-heavy day
 collection were run while implementing this.
 
@@ -97,7 +97,7 @@ merge.
 
 Fast permissions: `contents: write`, `issues: write`, `pull-requests: read`,
 `actions: write` (personal deep dispatch only). Fast concurrency:
-`npu-ci-ai-fast`, `cancel-in-progress: false`. Fast schedule is **commented**
+`npu-ci-ai-fast`, `cancel-in-progress: false`. Fast schedule is **active** (`0 * * * *` UTC)
 (`0 * * * *`) for the owner to enable after manual verification.
 
 ## Deep workflow (dispatch-only, one at a time)
@@ -285,7 +285,7 @@ Enablement order:
 2. Manually dispatch **deep** for the same `day`/`problems`; verify fresh
    facts/evidence, deep candidates, timeline gate, `.ci-state/deep.json` commit,
    and the PATCHed issue/export.
-3. Uncomment the fast `schedule:` block (`0 * * * *`) and commit it. Deep has no
+3. Fast `schedule:` is active (`0 * * * *`); deep has no
    schedule and is only dispatched by fast (or manually); fast skips dispatch
    when a deep run is queued/in-progress.
 4. Keep the deep workflow dispatch-only; its concurrency group allows one deep
@@ -415,8 +415,7 @@ Existing `draft`/`publish` commands remain for manual use; deep analysis is
 
 ## Caveats / operator notes
 
-- Fast schedule remains commented; owner enables after manual fast test. Deep
-  never runs on a schedule.
+- Fast schedule is active at `0 * * * *` UTC; deep never runs on a schedule.
 - Real OpenCode `{env:...}` substitution must be confirmed once on the pinned
   version with real secrets.
 - Fast dispatches deep only on a **change** (or `force`); a failed deep run is

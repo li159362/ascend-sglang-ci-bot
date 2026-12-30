@@ -7,9 +7,9 @@ name: NPU CI hourly fast AI automation (evidence + deep dispatch)
 # only .ci-state/automation.json, and then dispatches the separate deep workflow
 # when changed problems still need deep analysis (and no deep run is active).
 #
-# The schedule is intentionally DISABLED for now: only workflow_dispatch/manual
-# runs are active.  Enable it by uncommenting the `schedule:` block below after
-# the manual fast test has been verified by the repo owner.
+# Schedule is enabled: hourly fast run at :00 UTC (Beijing top of hour).
+# The script computes the current Beijing day; deep analysis is dispatched
+# separately and never blocks the fast run.
 #
 #   schedule:
 #     - cron: "0 * * * *"   # hourly at :00 UTC; the script computes the Beijing day
@@ -20,6 +20,8 @@ name: NPU CI hourly fast AI automation (evidence + deep dispatch)
 # same personal bot repo (never sglang).
 
 "on":
+  schedule:
+    - cron: "0 * * * *"
   workflow_dispatch:
     inputs:
       force:
