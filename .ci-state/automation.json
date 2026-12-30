@@ -1,6 +1,6 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": "2026-12-30T16:00:59Z",
+  "updated_at": "2026-12-30T16:42:33Z",
   "days": {
     "2026-12-30": {
       "last_checked_at": "2026-12-30T15:00:57Z",
@@ -66,25 +66,42 @@
       "publish_stage": "fast"
     },
     "2026-12-31": {
-      "last_checked_at": "2026-12-30T16:00:59Z",
-      "last_checked_signature": "5edcc4e3a8a940b21a94def476e92eb124615f4fc96fb677ac256d899c118e2c",
-      "last_published_at": null,
-      "last_published_signature": null,
-      "last_evidence_at": null,
-      "last_evidence_signature": null,
-      "problem_signatures": {},
-      "runs": [],
-      "problems": [],
-      "partial": false,
-      "in_progress_runs": [],
-      "pending": {
-        "signature": "5edcc4e3a8a940b21a94def476e92eb124615f4fc96fb677ac256d899c118e2c",
-        "changed": false,
-        "reportable": false,
-        "deep_needed": [],
-        "dispatch_deep": false,
-        "reason": "no runs for day"
-      }
+      "last_checked_at": "2026-12-30T16:41:57Z",
+      "last_checked_signature": "f2bd8a13b0987f00484659cf6219acac3cf8df171fd6a8897183da23d3886c11",
+      "last_published_at": "2026-12-30T16:42:33Z",
+      "last_published_signature": "f2bd8a13b0987f00484659cf6219acac3cf8df171fd6a8897183da23d3886c11",
+      "last_evidence_at": "2026-12-30T16:42:33Z",
+      "last_evidence_signature": "f2bd8a13b0987f00484659cf6219acac3cf8df171fd6a8897183da23d3886c11",
+      "problem_signatures": {
+        "R6b87cc72": "558bbb14c60eb7c65114f68383cf4db2f7c3c061b71f032250073c7bb9f9b308"
+      },
+      "runs": [
+        {
+          "id": 52788140362,
+          "workflow": "nightly-test-npu.yml",
+          "status": "in_progress",
+          "conclusion": null,
+          "head_sha": "34b9b94ef1ebd29d44ba0782a754db7bde6fe450",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52788140362"
+        }
+      ],
+      "problems": [
+        "R6b87cc72"
+      ],
+      "partial": true,
+      "in_progress_runs": [
+        52788140362
+      ],
+      "pending": null,
+      "evidence_meta": {
+        "stage": "evidence",
+        "mode": null,
+        "evidence_mode": null,
+        "fallback": false,
+        "deep_candidates_used": []
+      },
+      "deep_candidates_used": [],
+      "publish_stage": "fast"
     }
   }
 }
