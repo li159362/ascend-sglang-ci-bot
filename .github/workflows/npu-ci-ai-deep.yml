@@ -1,0 +1,413 @@
+name: NPU CI deep AI analysis (dispatch-only, one at a time)
+
+# Dispatch-only deep-analysis workflow.  Fast (npu-ci-ai-automation.yml) decides
+# when to dispatch it; it is never scheduled and is not triggered hourly by itself.
+#
+# Deep recomputes FRESH day facts + evidence at merge time, merges its candidates
+# (plus prior done deep candidates matching current problem signatures) into the
+# latest evidence notes, runs the timeline gate, writes ONLY .ci-state/deep.json,
+# commits that state (guarded, personal bot repo only), and finally publishes /
+# PATCHes the daily issue + dashboard export with the latest facts/evidence.
+#
+# Deep can take a long time (no artificial time/token cap for OpenCode).  Only a
+# short publish concurrency group is shared with fast; deep computation never
+# blocks fast.
+#
+# Safety: no auto-rerun, no PR comments, no sglang writes, no upstream dispatch.
+
+"on":
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Beijing date YYYY-MM-DD (default: current Beijing day)"
+        type: string
+        default: ""
+      problems:
+        description: "Optional CSV of problem IDs (e.g. R26166e8d,R78b74b3a); empty = all current problems"
+        type: string
+        default: ""
+      no_publish:
+        description: "Run facts/evidence/deep/merge artifacts only; do not commit deep state or publish/export"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write      # commit .ci-state/deep.json only (personal bot repo)
+  issues: write        # publish/PATCH the daily issue (personal bot repo only)
+  pull-requests: read  # read-only PR metadata enrichment
+
+concurrency:
+  group: npu-ci-ai-deep
+  cancel-in-progress: false
+
+env:
+  PYTHONUNBUFFERED: "1"
+  VOLC_MODEL: "火山AI网关/dashscope/deepseek-v4.1-flash"
+  DEEP_STATE_PATH: ".ci-state/deep.json"
+
+jobs:
+  prepare:
+    name: Fresh day facts + requested problems/signatures
+    runs-on: ubuntu-latest
+    outputs:
+      day: ${{ steps.prepare.outputs.day }}
+      has_runs: ${{ steps.prepare.outputs.has_runs }}
+      deep_needed: ${{ steps.prepare.outputs.deep_needed }}
+      deep_matrix: ${{ steps.prepare.outputs.deep_matrix }}
+      requested_problems: ${{ steps.prepare.outputs.requested_problems }}
+      problem_count: ${{ steps.prepare.outputs.problem_count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install bot dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Collect fresh day facts and requested problems
+        id: prepare
+        env:
+          INPUT_DAY: ${{ inputs.day }}
+          INPUT_PROBLEMS: ${{ inputs.problems }}
+          GITHUB_TOKEN: ${{ secrets.SGLANG_READ_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/prepare
+          args=(--facts-out out/prepare/day-facts.json --requested-out out/prepare/requested.json --github-output "$GITHUB_OUTPUT")
+          if [ -n "$INPUT_DAY" ]; then args+=(--day "$INPUT_DAY"); fi
+          if [ -n "$INPUT_PROBLEMS" ]; then args+=(--problems "$INPUT_PROBLEMS"); fi
+          python -m npu_ci_bot.cli automation deep-prepare "${args[@]}"
+
+      - name: Upload deep prepare facts/requested/signatures
+        uses: actions/upload-artifact@v4
+        with:
+          name: deep-work-prepare
+          path: out/prepare
+          if-no-files-found: error
+
+  evidence:
+    name: Evidence baseline (no publish)
+    needs: prepare
+    if: needs.prepare.result == 'success' && needs.prepare.outputs.has_runs == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install OpenCode CLI (pinned)
+        run: |
+          npm install -g opencode-ai@1.19.6
+          opencode --version
+
+      - name: Install bot dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download deep prepare
+        uses: actions/download-artifact@v4
+        with:
+          name: deep-work-prepare
+          path: out/prepare
+
+      - name: Require Volcano secrets for OpenCode
+        env:
+          VOLC_API_KEY: ${{ secrets.VOLC_API_KEY }}
+          VOLC_BASE_URL: ${{ secrets.VOLC_BASE_URL }}
+        run: |
+          if [ -z "${VOLC_API_KEY:-}" ] || [ -z "${VOLC_BASE_URL:-}" ]; then
+            echo "::error::VOLC_API_KEY and VOLC_BASE_URL repository secrets are required for OpenCode"
+            exit 1
+          fi
+
+      - name: Evidence baseline on prepared facts (no publish)
+        env:
+          VOLC_API_KEY: ${{ secrets.VOLC_API_KEY }}
+          VOLC_BASE_URL: ${{ secrets.VOLC_BASE_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/baseline
+          python -m npu_ci_bot.cli automation deep-baseline \
+            --facts out/prepare/day-facts.json \
+            --out-dir out/baseline \
+            --model "$VOLC_MODEL"
+
+      - name: Upload evidence baseline
+        uses: actions/upload-artifact@v4
+        with:
+          name: deep-work-baseline
+          path: out/baseline
+          if-no-files-found: error
+
+  deep:
+    name: Deep analysis (${{ matrix.problem_id }})
+    needs: prepare
+    if: needs.prepare.result == 'success' && needs.prepare.outputs.has_runs == 'true' && needs.prepare.outputs.deep_needed == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.deep_matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Read-only SGLang checkout (code/commits for deep analysis; no credentials persisted)
+        uses: actions/checkout@v4
+        with:
+          repository: sgl-project/sglang
+          path: sglang-readonly
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+          token: ${{ secrets.SGLANG_READ_TOKEN || github.token }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install OpenCode CLI (pinned)
+        run: |
+          npm install -g opencode-ai@1.19.6
+          opencode --version
+
+      - name: Install bot dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download deep prepare
+        uses: actions/download-artifact@v4
+        with:
+          name: deep-work-prepare
+          path: out/prepare
+
+      - name: Require Volcano secrets for OpenCode
+        env:
+          VOLC_API_KEY: ${{ secrets.VOLC_API_KEY }}
+          VOLC_BASE_URL: ${{ secrets.VOLC_BASE_URL }}
+        run: |
+          if [ -z "${VOLC_API_KEY:-}" ] || [ -z "${VOLC_BASE_URL:-}" ]; then
+            echo "::error::VOLC_API_KEY and VOLC_BASE_URL repository secrets are required for OpenCode"
+            exit 1
+          fi
+
+      - name: Deep analysis for ${{ matrix.problem_id }} (no artificial time/token cap)
+        id: deep
+        continue-on-error: true
+        env:
+          VOLC_API_KEY: ${{ secrets.VOLC_API_KEY }}
+          VOLC_BASE_URL: ${{ secrets.VOLC_BASE_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p "out/deep/${{ matrix.problem_id }}"
+          python -m npu_ci_bot.cli automation deep \
+            --facts out/prepare/day-facts.json \
+            --problem-id "${{ matrix.problem_id }}" \
+            --repo-dir sglang-readonly \
+            --out-dir "out/deep/${{ matrix.problem_id }}" \
+            --model "$VOLC_MODEL" \
+            --timeout 0
+
+      - name: Record failed deep marker when no candidate was produced
+        if: always()
+        run: |
+          set -euo pipefail
+          dir="out/deep/${{ matrix.problem_id }}"
+          mkdir -p "$dir"
+          if [ ! -f "$dir/deep-${{ matrix.problem_id }}.json" ]; then
+            python -c 'import json,sys; json.dump({"problem_id": sys.argv[1], "status": "failed", "error": "deep OpenCode job failed or timed out (see job logs)"}, open(sys.argv[2], "w", encoding="utf-8"))' "${{ matrix.problem_id }}" "$dir/deep-${{ matrix.problem_id }}.failed.json"
+          fi
+
+      - name: Upload deep candidate for ${{ matrix.problem_id }}
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deep-candidate-${{ matrix.problem_id }}
+          path: out/deep/${{ matrix.problem_id }}
+          if-no-files-found: ignore
+
+  merge:
+    name: Recompute fresh facts/evidence + merge + timeline gate + deep state
+    needs: [prepare, evidence, deep]
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.has_runs == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install OpenCode CLI (pinned)
+        run: |
+          npm install -g opencode-ai@1.19.6
+          opencode --version
+
+      - name: Install bot dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download deep prepare (requested problems + prepared signatures)
+        uses: actions/download-artifact@v4
+        with:
+          name: deep-work-prepare
+          path: out/prepare
+
+      - name: Download all deep candidates
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: deep-candidate-*
+          path: out/deep
+          merge-multiple: true
+
+      - name: Require Volcano secrets for fresh evidence at merge time
+        env:
+          VOLC_API_KEY: ${{ secrets.VOLC_API_KEY }}
+          VOLC_BASE_URL: ${{ secrets.VOLC_BASE_URL }}
+        run: |
+          if [ -z "${VOLC_API_KEY:-}" ] || [ -z "${VOLC_BASE_URL:-}" ]; then
+            echo "::error::VOLC_API_KEY and VOLC_BASE_URL repository secrets are required for OpenCode"
+            exit 1
+          fi
+
+      - name: Recompute fresh facts + fresh evidence, merge candidates, timeline gate, write deep state
+        env:
+          GITHUB_TOKEN: ${{ secrets.SGLANG_READ_TOKEN || github.token }}
+          VOLC_API_KEY: ${{ secrets.VOLC_API_KEY }}
+          VOLC_BASE_URL: ${{ secrets.VOLC_BASE_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/merge
+          python -m npu_ci_bot.cli automation deep-merge \
+            --day "${{ needs.prepare.outputs.day }}" \
+            --state "$DEEP_STATE_PATH" \
+            --state-out out/merge/deep-state.json \
+            --prepared out/prepare/requested.json \
+            --deep-dir out/deep \
+            --out-dir out/merge \
+            --model "$VOLC_MODEL" \
+            --run-id "${{ github.run_id }}" \
+            --timeout 900
+
+      - name: Upload deep merge artifacts (state, fresh facts, merged notes, validation)
+        uses: actions/upload-artifact@v4
+        with:
+          name: deep-merge
+          path: out/merge
+          if-no-files-found: error
+
+  finalize-deep:
+    name: Commit deep state only (guarded, personal bot repo)
+    needs: [prepare, merge]
+    if: always() && needs.prepare.result == 'success' && needs.merge.result == 'success' && needs.prepare.outputs.has_runs == 'true' && inputs.no_publish != true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install bot dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download deep merge artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: deep-merge
+          path: out/merge
+
+      - name: "Commit only .ci-state/deep.json (guarded: li159362/ascend-sglang-ci-bot only)"
+        run: python -m npu_ci_bot.cli automation state-commit --kind deep --state out/merge/deep-state.json --repo-dir .
+
+  publish-deep:
+    name: Publish/PATCH daily issue + export (latest facts/evidence)
+    needs: [prepare, merge, finalize-deep]
+    if: always() && needs.prepare.result == 'success' && needs.merge.result == 'success' && needs.finalize-deep.result == 'success' && needs.prepare.outputs.has_runs == 'true' && inputs.no_publish != true
+    # Short shared publish lock with fast's evidence job; deep computation is NOT
+    # under this lock and never blocks fast.
+    concurrency:
+      group: npu-ci-ai-publish
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install bot dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Download deep merge artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: deep-merge
+          path: out/merge
+
+      - name: Publish/PATCH issue + export merged latest report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/publish out/export
+          python -m npu_ci_bot.cli publish \
+            --facts out/merge/fresh-facts.json \
+            --notes out/merge/notes.merged.raw.json \
+            --out-dir out/publish \
+            --export-dir out/export \
+            --model "$VOLC_MODEL" \
+            --repo li159362/ascend-sglang-ci-bot \
+            --label ci-monitor
+
+      - name: Upload deep publish artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: deep-publish
+          path: out/publish
+          if-no-files-found: error
+
+      - name: Upload deep dashboard export
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-export-deep
+          path: out/export
+          if-no-files-found: error

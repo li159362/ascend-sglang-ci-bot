@@ -9,11 +9,16 @@ import tempfile
 from pathlib import Path
 
 from .automation import (
+    DEEP_STATE_PATH,
     STATE_PATH,
     AutomationError,
     commit_state,
+    deep_baseline_automation,
+    deep_merge_automation,
+    deep_prepare_automation,
+    dispatch_deep_workflow,
     evidence_automation,
-    merge_automation,
+    load_deep_state,
     prepare_automation,
 )
 from .config import ConfigError, load_config
@@ -143,6 +148,7 @@ def cmd_automation_prepare(args: argparse.Namespace) -> int:
         cfg,
         gh,
         state_path=args.state,
+        deep_state_path=args.deep_state,
         state_out=args.state_out,
         facts_out=args.facts_out,
         decision_out=args.decision_out,
@@ -153,8 +159,8 @@ def cmd_automation_prepare(args: argparse.Namespace) -> int:
     )
     public = {k: decision.get(k) for k in (
         "day", "changed", "reportable", "reason", "signature", "deep_needed",
-        "deep_needed_count", "merge_needed", "in_progress_runs", "completed_runs",
-        "facts_out", "state_out",
+        "deep_needed_count", "deep_problems", "dispatch_deep", "existing_deep",
+        "in_progress_runs", "completed_runs", "facts_out", "state_out",
     )}
     print(json.dumps(public, ensure_ascii=False, indent=2))
     return 0
@@ -163,12 +169,14 @@ def cmd_automation_prepare(args: argparse.Namespace) -> int:
 def cmd_automation_evidence(args: argparse.Namespace) -> int:
     facts = json.loads(Path(args.facts).read_text(encoding="utf-8"))
     state = _load_json(args.state)
+    deep_state = load_deep_state(args.deep_state)
     decision = _load_json(args.decision) if args.decision else None
     result = evidence_automation(
         facts,
         state,
         out_dir=args.out_dir,
         export_dir=args.export_dir,
+        deep_state=deep_state,
         decision=decision,
         state_out=args.state_out,
         model=args.model,
@@ -181,8 +189,8 @@ def cmd_automation_evidence(args: argparse.Namespace) -> int:
         repo_dir=args.repo_dir,
     )
     public = {k: result.get(k) for k in (
-        "stage", "generated", "fallback", "fallback_reason", "merge_needed",
-        "issue", "export", "state_out", "no_publish", "validation",
+        "stage", "generated", "fallback", "fallback_reason", "deep_candidates_used",
+        "deep_state_report", "issue", "export", "state_out", "no_publish", "validation",
     )}
     print(json.dumps(public, ensure_ascii=False, indent=2))
     return 0
@@ -253,39 +261,97 @@ def cmd_automation_deep(args: argparse.Namespace) -> int:
     return 1 if errors else 0
 
 
-def cmd_automation_merge(args: argparse.Namespace) -> int:
-    facts = json.loads(Path(args.facts).read_text(encoding="utf-8"))
-    state = _load_json(args.state)
-    decision = _load_json(args.decision) if args.decision else None
-    evidence_notes = json.loads(Path(args.evidence_notes).read_text(encoding="utf-8"))
-    result = merge_automation(
-        facts,
-        state,
-        evidence_notes=evidence_notes,
-        deep_dir=args.deep_dir,
-        out_dir=args.out_dir,
-        export_dir=args.export_dir,
-        decision=decision,
-        state_out=args.state_out,
-        model=args.model,
-        repo=args.repo,
-        label=args.label,
-        no_publish=bool(args.no_publish),
-        token=args.token,
-        repo_dir=args.repo_dir,
+def cmd_automation_deep_prepare(args: argparse.Namespace) -> int:
+    cfg = load_config(args.config)
+    gh = GitHub(cfg.repo, token=args.token, cache_dir=Path(cfg.cache_dir))
+    result = deep_prepare_automation(
+        cfg,
+        gh,
+        day=args.day or None,
+        problems=args.problems,
+        facts_out=args.facts_out,
+        requested_out=args.requested_out,
+        github_output=args.github_output,
+        now=args.now or None,
     )
     public = {k: result.get(k) for k in (
-        "stage", "candidates", "selection", "issue", "export", "state_out",
-        "no_publish", "validation",
+        "day", "has_runs", "problems", "unknown_problems", "deep_needed",
+        "deep_matrix", "facts_out", "requested_out",
     )}
     print(json.dumps(public, ensure_ascii=False, indent=2))
     return 0
 
 
+def cmd_automation_deep_baseline(args: argparse.Namespace) -> int:
+    facts = json.loads(Path(args.facts).read_text(encoding="utf-8"))
+    result = deep_baseline_automation(
+        facts,
+        args.out_dir,
+        model=args.model,
+        opencode_cmd=args.opencode_cmd,
+        timeout=None if args.timeout is None or int(args.timeout) <= 0 else int(args.timeout),
+        token=args.token,
+        repo_dir=args.repo_dir,
+    )
+    public = {k: result.get(k) for k in ("stage", "generated", "fallback", "fallback_reason")}
+    print(json.dumps(public, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_automation_deep_merge(args: argparse.Namespace) -> int:
+    cfg = load_config(args.config)
+    gh = GitHub(cfg.repo, token=args.token, cache_dir=Path(cfg.cache_dir))
+    result = deep_merge_automation(
+        cfg,
+        gh,
+        day=args.day or None,
+        deep_state_path=args.state,
+        state_out=args.state_out,
+        prepared_path=args.prepared,
+        requested_problems=args.problems,
+        deep_dir=args.deep_dir,
+        out_dir=args.out_dir,
+        model=args.model,
+        opencode_cmd=args.opencode_cmd,
+        timeout=None if args.timeout is None or int(args.timeout) <= 0 else int(args.timeout),
+        token=args.token,
+        repo_dir=args.repo_dir,
+        now=args.now or None,
+        run_id=args.run_id,
+    )
+    public = {k: result.get(k) for k in (
+        "stage", "day", "run_id", "requested", "candidates_used", "selection",
+        "deep_state_updates", "state_out", "fresh_facts", "notes_path", "validation", "fallback",
+    )}
+    print(json.dumps(public, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_automation_dispatch_deep(args: argparse.Namespace) -> int:
+    facts = json.loads(Path(args.facts).read_text(encoding="utf-8")) if args.facts else None
+    decision = _load_json(args.decision) if args.decision else None
+    deep_state = load_deep_state(args.deep_state) if args.deep_state else None
+    result = dispatch_deep_workflow(
+        day=args.day or None,
+        problems=args.problems,
+        repo=args.repo,
+        workflow=args.workflow,
+        ref=args.ref,
+        dry_run=bool(args.dry_run),
+        facts=facts,
+        decision=decision,
+        deep_state=deep_state,
+    )
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_automation_state_commit(args: argparse.Namespace) -> int:
+    state_path = args.state or (DEEP_STATE_PATH if args.kind == "deep" else STATE_PATH)
     result = commit_state(
-        args.state,
+        state_path,
         args.repo_dir,
+        kind=args.kind,
         dry_run=bool(args.dry_run),
         allowed_owner=args.allowed_owner,
         allowed_repo=args.allowed_repo,
@@ -341,12 +407,13 @@ def main(argv: list[str] | None = None) -> int:
     pub.add_argument("--no-publish", action="store_true", help="render/export only; do not create/update the GitHub issue")
     pub.set_defaults(func=lambda a: publish_cmd(a))
 
-    auto = sub.add_parser("automation", help="Hourly change-triggered automation (prepare/evidence/deep/merge/state-commit)")
+    auto = sub.add_parser("automation", help="Fast/deep automation (prepare/evidence/deep-prepare/deep-baseline/deep-merge/dispatch-deep/state-commit)")
     asub = auto.add_subparsers(dest="automation_command", required=True)
 
     ap = asub.add_parser("prepare", help="Collect both workflows' day runs (incl. in-progress), detect changes, update facts/state only")
     ap.add_argument("--config", default=None)
     ap.add_argument("--state", default=STATE_PATH)
+    ap.add_argument("--deep-state", default=DEEP_STATE_PATH)
     ap.add_argument("--state-out", default=None)
     ap.add_argument("--facts-out", default=None)
     ap.add_argument("--decision-out", default=None)
@@ -360,6 +427,7 @@ def main(argv: list[str] | None = None) -> int:
     ae = asub.add_parser("evidence", help="Evidence-only pass: quick OpenCode notes + publish; facts-only fallback")
     ae.add_argument("--facts", required=True)
     ae.add_argument("--state", required=True)
+    ae.add_argument("--deep-state", default=DEEP_STATE_PATH)
     ae.add_argument("--state-out", default=None)
     ae.add_argument("--decision", default=None)
     ae.add_argument("--out-dir", required=True)
@@ -385,25 +453,60 @@ def main(argv: list[str] | None = None) -> int:
     ad.add_argument("--repo-dir", default=None, help="read-only local SGLang checkout")
     ad.set_defaults(func=cmd_automation_deep)
 
-    am = asub.add_parser("merge", help="Merge deep candidates into evidence notes, timeline-gate, publish/export")
-    am.add_argument("--facts", required=True)
-    am.add_argument("--state", required=True)
-    am.add_argument("--state-out", default=None)
-    am.add_argument("--decision", default=None)
-    am.add_argument("--evidence-notes", required=True)
-    am.add_argument("--deep-dir", default=None)
-    am.add_argument("--out-dir", required=True)
-    am.add_argument("--export-dir", required=True)
-    am.add_argument("--repo", default="li159362/ascend-sglang-ci-bot")
-    am.add_argument("--label", default="ci-monitor")
-    am.add_argument("--model", default=DEFAULT_MODEL)
-    am.add_argument("--no-publish", action="store_true")
-    am.add_argument("--token", default=None)
-    am.add_argument("--repo-dir", default=None)
-    am.set_defaults(func=cmd_automation_merge)
+    adp = asub.add_parser("deep-prepare", help="Deep workflow: fresh day facts + requested problems/signatures (no AI/state)")
+    adp.add_argument("--config", default=None)
+    adp.add_argument("--day", default=None, help="Beijing date YYYY-MM-DD (default: current Beijing day)")
+    adp.add_argument("--problems", default=None, help="optional CSV of problem IDs (default: all current problems)")
+    adp.add_argument("--facts-out", default=None)
+    adp.add_argument("--requested-out", default=None)
+    adp.add_argument("--github-output", default=None)
+    adp.add_argument("--now", default=None)
+    adp.add_argument("--token", default=None)
+    adp.set_defaults(func=cmd_automation_deep_prepare)
 
-    ac = asub.add_parser("state-commit", help="Commit only .ci-state/automation.json to the personal bot repo (guarded)")
-    ac.add_argument("--state", default=STATE_PATH)
+    adb = asub.add_parser("deep-baseline", help="Deep workflow: evidence baseline notes on prepared facts (no publish)")
+    adb.add_argument("--facts", required=True)
+    adb.add_argument("--out-dir", required=True)
+    adb.add_argument("--model", default=DEFAULT_MODEL)
+    adb.add_argument("--opencode-cmd", default="opencode")
+    adb.add_argument("--timeout", type=int, default=900)
+    adb.add_argument("--token", default=None)
+    adb.add_argument("--repo-dir", default=None)
+    adb.set_defaults(func=cmd_automation_deep_baseline)
+
+    adm = asub.add_parser("deep-merge", help="Deep workflow: recompute fresh facts+evidence, merge candidates, timeline gate, write deep state (no publish)")
+    adm.add_argument("--config", default=None)
+    adm.add_argument("--day", default=None)
+    adm.add_argument("--state", default=DEEP_STATE_PATH)
+    adm.add_argument("--state-out", default=None)
+    adm.add_argument("--prepared", default=None, help="requested.json from deep-prepare")
+    adm.add_argument("--problems", default=None, help="optional CSV override of requested problems")
+    adm.add_argument("--deep-dir", default=None)
+    adm.add_argument("--out-dir", required=True)
+    adm.add_argument("--model", default=DEFAULT_MODEL)
+    adm.add_argument("--opencode-cmd", default="opencode")
+    adm.add_argument("--timeout", type=int, default=900)
+    adm.add_argument("--token", default=None)
+    adm.add_argument("--repo-dir", default=None)
+    adm.add_argument("--now", default=None)
+    adm.add_argument("--run-id", default=None)
+    adm.set_defaults(func=cmd_automation_deep_merge)
+
+    add = asub.add_parser("dispatch-deep", help="Dispatch npu-ci-ai-deep.yml via gh only when no deep run is queued/in_progress")
+    add.add_argument("--day", default=None)
+    add.add_argument("--problems", default=None, help="optional CSV of problems to pass to deep workflow")
+    add.add_argument("--facts", default=None, help="facts JSON to re-evaluate needed problems at dispatch time")
+    add.add_argument("--decision", default=None, help="fast decision JSON (force/reason)")
+    add.add_argument("--deep-state", default=DEEP_STATE_PATH, help="latest deep state for dispatch-time recheck")
+    add.add_argument("--repo", default="li159362/ascend-sglang-ci-bot")
+    add.add_argument("--workflow", default="npu-ci-ai-deep.yml")
+    add.add_argument("--ref", default="main")
+    add.add_argument("--dry-run", action="store_true")
+    add.set_defaults(func=cmd_automation_dispatch_deep)
+
+    ac = asub.add_parser("state-commit", help="Commit only fast/deep state file to the personal bot repo (guarded)")
+    ac.add_argument("--state", default=None, help="state file (default: .ci-state/automation.json for fast, .ci-state/deep.json for deep)")
+    ac.add_argument("--kind", choices=["fast", "deep"], default="fast")
     ac.add_argument("--repo-dir", default=".")
     ac.add_argument("--dry-run", action="store_true")
     ac.add_argument("--allowed-owner", default="li159362")

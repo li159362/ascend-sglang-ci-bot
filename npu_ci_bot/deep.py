@@ -219,7 +219,7 @@ def load_deep_candidates(path: str | Path) -> list[dict]:
         files = sorted(
             f
             for f in p.rglob("deep-*.json")
-            if not any(tag in f.name for tag in (".raw", "report", "validation", "summary"))
+            if not any(tag in f.name for tag in (".raw", "report", "validation", "summary", ".failed"))
         )
     elif p.is_file():
         files = [p]
