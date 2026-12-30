@@ -30,13 +30,11 @@ def _triggers(data: dict) -> dict:
 def test_fast_workflow_is_hourly_schedule_plus_manual() -> None:
     raw, data = _load(FAST)
     triggers = _triggers(data)
-    assert set(triggers) == {"workflow_dispatch"}
-    assert "schedule" not in triggers
+    assert set(triggers) == {"workflow_dispatch", "schedule"}
+    sched = triggers.get("schedule") or []
+    assert any(str(item.get("cron")) == "0 * * * *" for item in sched if isinstance(item, dict))
     assert {"force", "no_publish", "day"} <= set(triggers["workflow_dispatch"]["inputs"])
-    # Name clearly identifies hourly fast; schedule stays commented for the owner to enable.
     assert "hourly fast" in data["name"].lower()
-    assert "#   schedule:" in raw
-    assert '#     - cron: "0 * * * *"' in raw
     assert data["concurrency"]["group"] == "npu-ci-ai-fast"
     assert data["concurrency"]["cancel-in-progress"] is False
 
