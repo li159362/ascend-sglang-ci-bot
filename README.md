@@ -62,3 +62,7 @@ NPU only. Do not add NVIDIA pipelines. Source repo: upstream `sgl-project/sglang
 ## AI automation (2026-12-29)
 
 See [docs/ai-automation.md](docs/ai-automation.md): hourly change-triggered `.github/workflows/npu-ci-ai-automation.yml` (schedule disabled; manual dispatch), evidence-first + per-problem deep merge + timeline gate, read-only PR/issue-comment metadata, secrets `VOLC_API_KEY`/`VOLC_BASE_URL` (optional `SGLANG_READ_TOKEN`). No auto-rerun/PR comments/sglang writes. Current issues #1/#2 remain evidence-only until the workflow is enabled and verified.
+
+## Export sync (2026-12-30)
+
+Fast/deep publish commits public `phase3/export/ai-report-*.json` + `index.json` to this bot repo (guarded to `li159362/ascend-sglang-ci-bot`); the dashboard deploy fetches them automatically before rebuilding. Fast runs hourly at `0 * * * *` UTC; deep is dispatch-only async and never blocks fast.
