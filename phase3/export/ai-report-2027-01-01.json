@@ -1,0 +1,143 @@
+{
+  "schema_version": "ai-report-v1",
+  "date": "2027-01-01",
+  "generated_at": "2026-12-31T21:01:29Z",
+  "model": null,
+  "issue": {
+    "number": 5,
+    "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/5",
+    "state": "open",
+    "updated_at": "2026-12-31T21:01:28Z"
+  },
+  "status": "YELLOW",
+  "tldr": [
+    "Facts only: runs still in progress; no failed jobs recorded yet."
+  ],
+  "ask": [],
+  "summary": {
+    "problems": 0,
+    "covered": 0,
+    "test_problems": 0,
+    "failed_jobs": 0,
+    "target_run": 52996685092,
+    "workflow": "nightly-test-npu.yml, nightly-pr-test-npu.yml",
+    "workflows": 2,
+    "runs": 2
+  },
+  "workflows": [
+    {
+      "path": ".github/workflows/nightly-test-npu.yml",
+      "api_name": "nightly-test-npu.yml",
+      "name": "Nightly Test (NPU)",
+      "kind": "nightly",
+      "runs": [
+        {
+          "id": 52996685092,
+          "workflow": "nightly-test-npu.yml",
+          "event": "schedule",
+          "branch": "main",
+          "head_sha": "8a5cc3c8d9e00dbf653618e098e959392230947d",
+          "created_at": "2026-12-31T16:08:40Z",
+          "conclusion": null,
+          "status": "in_progress",
+          "run_attempt": 1,
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52996685092",
+          "kind": "nightly",
+          "failed_jobs": 0,
+          "excluded_jobs": 0,
+          "test_problems": 0
+        }
+      ],
+      "failed_jobs": 0,
+      "excluded_jobs": 0,
+      "test_problems": 0,
+      "infra_problems": 0
+    },
+    {
+      "path": ".github/workflows/nightly-pr-test-npu.yml",
+      "api_name": "nightly-pr-test-npu.yml",
+      "name": "Nightly PR Test (NPU)",
+      "kind": "nightly_pr",
+      "runs": [
+        {
+          "id": 53030813331,
+          "workflow": "nightly-pr-test-npu.yml",
+          "event": "schedule",
+          "branch": "main",
+          "head_sha": "2405045ad70e69e1eec292ba8635d35e2a484ff8",
+          "created_at": "2026-12-31T20:08:56Z",
+          "conclusion": "success",
+          "status": "completed",
+          "run_attempt": 1,
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/53030813331",
+          "kind": "nightly_pr",
+          "failed_jobs": 0,
+          "excluded_jobs": 5,
+          "test_problems": 0
+        }
+      ],
+      "failed_jobs": 0,
+      "excluded_jobs": 5,
+      "test_problems": 0,
+      "infra_problems": 0
+    }
+  ],
+  "runs": [
+    {
+      "id": 52996685092,
+      "workflow": "nightly-test-npu.yml",
+      "event": "schedule",
+      "branch": "main",
+      "head_sha": "8a5cc3c8d9e00dbf653618e098e959392230947d",
+      "created_at": "2026-12-31T16:08:40Z",
+      "conclusion": null,
+      "status": "in_progress",
+      "run_attempt": 1,
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/52996685092",
+      "kind": "nightly",
+      "failed_jobs": 0,
+      "excluded_jobs": 0,
+      "test_problems": 0
+    },
+    {
+      "id": 53030813331,
+      "workflow": "nightly-pr-test-npu.yml",
+      "event": "schedule",
+      "branch": "main",
+      "head_sha": "2405045ad70e69e1eec292ba8635d35e2a484ff8",
+      "created_at": "2026-12-31T20:08:56Z",
+      "conclusion": "success",
+      "status": "completed",
+      "run_attempt": 1,
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/53030813331",
+      "kind": "nightly_pr",
+      "failed_jobs": 0,
+      "excluded_jobs": 5,
+      "test_problems": 0
+    }
+  ],
+  "problems": [],
+  "prs": [],
+  "board": {
+    "window": "report 2027-01-01",
+    "authors": []
+  },
+  "issue_comments": [],
+  "issue_comments_meta": {
+    "total": 0,
+    "included": 0,
+    "excluded_bot": 0,
+    "excluded_bot_logins": [],
+    "issue_number": 5,
+    "include_bots": false
+  },
+  "validation": {
+    "errors": [],
+    "warnings": [],
+    "downgraded": [],
+    "dropped": [],
+    "timeline": [],
+    "later_candidates": []
+  },
+  "generated_by": "npu-ci-bot phase3 (read-only facts; OpenCode notes; code validation)"
+}
