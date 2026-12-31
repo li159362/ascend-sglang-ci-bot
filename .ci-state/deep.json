@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2026-12-31T01:12:08Z",
+  "updated_at": "2026-12-31T02:22:26Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -549,11 +549,64 @@
         },
         "R0e580838": {
           "signature": "d79b3d4532a88328410b2a1129de22a2815893388b17fb024a32e3bbfe1f74fe",
-          "status": "failed",
-          "candidates": [],
-          "error": "deep OpenCode job failed or timed out (see job logs)",
-          "completed_at": "2026-12-31T01:12:08Z",
-          "run_id": "52875516614"
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R0e580838",
+              "triage": "Inspect the job's archived metrics.json and pod logs for accept length, TPOT/total throughput, or aclnnInplaceCopy error 161002. Compare target and draft worker seq_lens handling at 34b9b94: #62653 only guards non-draft DSpark workers, while open #62487 applies the separate buffer to all DSpark workers. Test #62487 (or extend the guard) on this exact 4-node A3 case, confirm accept length returns to ~3-6, then rerun the decode-prefix job.",
+              "notes": "Last actual pass was run 51621171189 job 159769044770 at head 6512f42; the decode-prefix job has failed since Dec 26 and #63085 confirms the DSpark accept-length regression. Ruled out #52503 because the RadixArk/Kimi-K3-DSpark config has no speculators_model_type or aux_hidden_stream and therefore stays on attn_res; mamba checkpoint #58280 is also unlikely to explain the failure.",
+              "hypothesis": {
+                "confidence": "MEDIUM",
+                "text": "https://github.com/sgl-project/sglang/pull/53224 (merge 15875e035f63387ba17d02f4787c601e7b837506) enabled static in-graph DSpark acceptance on NPU; during graph replay the attention metadata aliases forward_batch.seq_lens, overwriting prefix lengths and collapsing Kimi-K3 accept length, so the decode-prefix TPOT/throughput gates fail.",
+                "disconfirming": "The documented target-side fix #62653 is already an ancestor of the first-fail head 34b9b94 yet the Dec 30 job still failed, so either the draft-worker alias path (#62487) remains or this run has another cause; an earlier matching job also failed before #53224 was in its head."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/pull/53224",
+                "https://github.com/sgl-project/sglang/commit/15875e035f63387ba17d02f4787c601e7b837506",
+                "https://github.com/sgl-project/sglang/pull/62653",
+                "https://github.com/sgl-project/sglang/pull/62487",
+                "https://github.com/sgl-project/sglang/pull/63085",
+                "https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163663383524",
+                "https://github.com/sgl-project/sglang/actions/runs/51621171189/job/159769044770",
+                "https://github.com/sgl-project/sglang/blob/34b9b94ef1ebd29d44ba0782a754db7bde6fe450/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py",
+                "https://github.com/sgl-project/sglang/blob/34b9b94ef1ebd29d44ba0782a754db7bde6fe450/python/sglang/srt/hardware_backend/npu/attention/ascend_backend.py"
+              ],
+              "suspects": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 53224,
+                  "sha": "15875e035f63387ba17d02f4787c601e7b837506",
+                  "confidence": "MEDIUM",
+                  "evidence": "Added _standalone_static_accept on NPU so target verification accepts in-graph; PRs #62653 and #63085 state this change dropped Kimi-K3 W4A8 A3 TP64/DP4 DSpark-block-7 accept length from ~3-6 to ~1.35 and made the decode-prefix suite fail its TPOT/throughput gates nightly.",
+                  "last_pass_sha": "6512f42f98969fc425e662618e0898a4554a1ac6",
+                  "first_fail_sha": "34b9b94ef1ebd29d44ba0782a754db7bde6fe450",
+                  "related_prs": [
+                    62653,
+                    62487,
+                    63085
+                  ]
+                }
+              ],
+              "fixes": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 62487,
+                  "depends_on_suspect": 53224,
+                  "evidence": "Open fix allocates a separate mutable metadata.seq_lens for all DSpark workers (including the draft worker), covering the remaining alias/acceptance overwrite beyond merged #62653's target-only guard."
+                },
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 62653,
+                  "depends_on_suspect": 53224,
+                  "evidence": "Merged fix separates the DSpark target-verify seq_lens buffer so acceptance reads original prefix lengths; #63085 cites it as restoring Kimi-K3 accept length from 1.35 to 4.33. It is already in head 34b9b94, so the failing run indicates incomplete coverage."
+                }
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2026-12-31T02:22:26Z",
+          "run_id": "52883379119"
         }
       }
     }
