@@ -1,6 +1,6 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": "2026-12-31T00:01:51Z",
+  "updated_at": "2026-12-31T01:01:53Z",
   "days": {
     "2026-12-30": {
       "last_checked_at": "2026-12-30T15:00:57Z",
@@ -66,13 +66,14 @@
       "publish_stage": "fast"
     },
     "2026-12-31": {
-      "last_checked_at": "2026-12-31T00:00:59Z",
-      "last_checked_signature": "cbdeae20b6e884822ab2692c37a5368cf3a8116e4bef815a03f12002e5b32baa",
-      "last_published_at": "2026-12-31T00:01:51Z",
-      "last_published_signature": "cbdeae20b6e884822ab2692c37a5368cf3a8116e4bef815a03f12002e5b32baa",
-      "last_evidence_at": "2026-12-31T00:01:51Z",
-      "last_evidence_signature": "cbdeae20b6e884822ab2692c37a5368cf3a8116e4bef815a03f12002e5b32baa",
+      "last_checked_at": "2026-12-31T01:00:59Z",
+      "last_checked_signature": "85003096064e91e68b3b0c4b7bfd64e50186632ba9c75451ada19af47eba87cf",
+      "last_published_at": "2026-12-31T01:01:53Z",
+      "last_published_signature": "85003096064e91e68b3b0c4b7bfd64e50186632ba9c75451ada19af47eba87cf",
+      "last_evidence_at": "2026-12-31T01:01:53Z",
+      "last_evidence_signature": "85003096064e91e68b3b0c4b7bfd64e50186632ba9c75451ada19af47eba87cf",
       "problem_signatures": {
+        "R0e580838": "d79b3d4532a88328410b2a1129de22a2815893388b17fb024a32e3bbfe1f74fe",
         "R6b87cc72": "558bbb14c60eb7c65114f68383cf4db2f7c3c061b71f032250073c7bb9f9b308",
         "R9bfccee5": "6a8890441c2329c11be502e7dea48cff905b92c23da6721c973cf456c0bebf51",
         "R9e835348": "aa918f56396320c20eefef4a4d5a927350bdc3d27e730e1fbc61ae5734267869",
@@ -90,22 +91,21 @@
         {
           "id": 52788140362,
           "workflow": "nightly-test-npu.yml",
-          "status": "in_progress",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "failure",
           "head_sha": "34b9b94ef1ebd29d44ba0782a754db7bde6fe450",
           "html_url": "https://github.com/sgl-project/sglang/actions/runs/52788140362"
         }
       ],
       "problems": [
+        "R0e580838",
         "R6b87cc72",
         "R9bfccee5",
         "R9e835348",
         "Rde9dfa11"
       ],
-      "partial": true,
-      "in_progress_runs": [
-        52788140362
-      ],
+      "partial": false,
+      "in_progress_runs": [],
       "pending": null,
       "evidence_meta": {
         "stage": "merged",
@@ -114,12 +114,14 @@
         "fallback": false,
         "deep_candidates_used": [
           "R6b87cc72",
+          "R9bfccee5",
           "R9e835348",
           "Rde9dfa11"
         ]
       },
       "deep_candidates_used": [
         "R6b87cc72",
+        "R9bfccee5",
         "R9e835348",
         "Rde9dfa11"
       ],
