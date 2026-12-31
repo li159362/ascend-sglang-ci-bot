@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2026-12-30T22:58:21Z",
+  "updated_at": "2026-12-31T00:17:26Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -504,6 +504,48 @@
           "error": null,
           "completed_at": "2026-12-30T22:58:21Z",
           "run_id": "52854884880"
+        },
+        "R9bfccee5": {
+          "signature": "6a8890441c2329c11be502e7dea48cff905b92c23da6721c973cf456c0bebf51",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R9bfccee5",
+              "triage": "Download the `npu-metrics-kimi_k3_w4a8_32p_gpqa-attempt-1` artifact (id 18286630383) from job 163625773267 and inspect metrics.json plus node logs to determine whether the GPQA accuracy assertion or the L2/L3 hit-rate assertion failed and what value was recorded. Rerun the test at commit 34b9b94ef1 and compare with the passing job at run 52332886488; if reproducible, bisect around the in-range NPU DSpark graph-replay change in PR #62653 and verify whether the new `metadata.seq_lens` buffer is updated/read consistently during target verification.",
+              "notes": "Checked the 258-commit range for NPU attention, DSpark speculative, KV/HiCache/Mooncake, ModelSlim quantization, MegaMoE, Kimi-K3 model/config, and reasoning-parser changes. Most range commits are gated to AMD/NVIDIA/A5/GLM or unrelated models; the job wrapper hides the per-test assertion, and the passing job ran much longer than the failing job, so the exact failure stage remains unconfirmed.",
+              "hypothesis": {
+                "confidence": "LOW",
+                "text": "No specific regression is verified: the job only reports `The test result was FAILED!` after writing metrics.json, so the failing assertion/stage is not exposed. However, https://github.com/sgl-project/sglang/pull/62653 is the only in-range change to the NPU DSpark target-verify graph replay path used by this exact Kimi K3 W4A8 TP64 DP4 DSpark block-7 test.",
+                "disconfirming": "The same test failed earlier in run 52134850847 before https://github.com/sgl-project/sglang/pull/62653 merged, and #62653 was validated on the same Kimi K3 W4A8 TP64 DP4 DSpark block-7 setup for acceptance length; without the metrics artifact or node logs the failure may be intermittent accuracy variance."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/52788140362/job/163625773267",
+                "https://github.com/sgl-project/sglang/actions/runs/52788140362",
+                "https://github.com/sgl-project/sglang/actions/runs/52332886488/job/162054202209",
+                "https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161336051410",
+                "https://github.com/sgl-project/sglang/compare/c986253d154ce5ef53346d18f13163242b45aa61...34b9b94ef1ebd29d44ba0782a754db7bde6fe450",
+                "https://github.com/sgl-project/sglang/blob/34b9b94ef1ebd29d44ba0782a754db7bde6fe450/test/registered/npu/accuracy/kimi_k3/test_npu_kimi_k3_w4a8_32p_gpqa.py",
+                "https://github.com/sgl-project/sglang/pull/62653",
+                "https://github.com/sgl-project/sglang/commit/235fa4ea2b9c22f06292704ef0cd85c42dc19853"
+              ],
+              "suspects": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 62653,
+                  "sha": "235fa4ea2b9c22f06292704ef0cd85c42dc19853",
+                  "confidence": "LOW",
+                  "evidence": "Merged in range and modifies `python/sglang/srt/hardware_backend/npu/attention/ascend_backend.py` so DSpark target-verify graph replay uses a separate mutable `metadata.seq_lens` buffer instead of aliasing `forward_batch.seq_lens`. That changes the KV-length metadata used by exactly this Kimi K3 W4A8 TP64 DP4 DSpark block-7 accuracy path; the PR reports acceptance-length checks but not GPQA accuracy results.",
+                  "last_pass_sha": "c986253d154ce5ef53346d18f13163242b45aa61",
+                  "first_fail_sha": "34b9b94ef1ebd29d44ba0782a754db7bde6fe450",
+                  "related_prs": []
+                }
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2026-12-31T00:17:26Z",
+          "run_id": "52867397294"
         }
       }
     }
