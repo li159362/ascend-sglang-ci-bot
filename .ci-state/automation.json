@@ -1,6 +1,6 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": "2026-12-30T23:00:56Z",
+  "updated_at": "2026-12-31T00:01:51Z",
   "days": {
     "2026-12-30": {
       "last_checked_at": "2026-12-30T15:00:57Z",
@@ -66,14 +66,15 @@
       "publish_stage": "fast"
     },
     "2026-12-31": {
-      "last_checked_at": "2026-12-30T23:00:56Z",
-      "last_checked_signature": "27dcef859d918cb543d2372f01523f3008bdb95183714b21e50064a8ec422c60",
-      "last_published_at": "2026-12-30T22:36:38Z",
-      "last_published_signature": "27dcef859d918cb543d2372f01523f3008bdb95183714b21e50064a8ec422c60",
-      "last_evidence_at": "2026-12-30T22:36:38Z",
-      "last_evidence_signature": "27dcef859d918cb543d2372f01523f3008bdb95183714b21e50064a8ec422c60",
+      "last_checked_at": "2026-12-31T00:00:59Z",
+      "last_checked_signature": "cbdeae20b6e884822ab2692c37a5368cf3a8116e4bef815a03f12002e5b32baa",
+      "last_published_at": "2026-12-31T00:01:51Z",
+      "last_published_signature": "cbdeae20b6e884822ab2692c37a5368cf3a8116e4bef815a03f12002e5b32baa",
+      "last_evidence_at": "2026-12-31T00:01:51Z",
+      "last_evidence_signature": "cbdeae20b6e884822ab2692c37a5368cf3a8116e4bef815a03f12002e5b32baa",
       "problem_signatures": {
         "R6b87cc72": "558bbb14c60eb7c65114f68383cf4db2f7c3c061b71f032250073c7bb9f9b308",
+        "R9bfccee5": "6a8890441c2329c11be502e7dea48cff905b92c23da6721c973cf456c0bebf51",
         "R9e835348": "aa918f56396320c20eefef4a4d5a927350bdc3d27e730e1fbc61ae5734267869",
         "Rde9dfa11": "566f9b545d8b464612f58582905c80f5282bb828a257a0613b0cc9442555d604"
       },
@@ -97,6 +98,7 @@
       ],
       "problems": [
         "R6b87cc72",
+        "R9bfccee5",
         "R9e835348",
         "Rde9dfa11"
       ],
@@ -104,14 +106,7 @@
       "in_progress_runs": [
         52788140362
       ],
-      "pending": {
-        "signature": "27dcef859d918cb543d2372f01523f3008bdb95183714b21e50064a8ec422c60",
-        "changed": false,
-        "reportable": true,
-        "deep_needed": [],
-        "dispatch_deep": false,
-        "reason": "unchanged"
-      },
+      "pending": null,
       "evidence_meta": {
         "stage": "merged",
         "mode": null,
@@ -119,12 +114,14 @@
         "fallback": false,
         "deep_candidates_used": [
           "R6b87cc72",
-          "R9e835348"
+          "R9e835348",
+          "Rde9dfa11"
         ]
       },
       "deep_candidates_used": [
         "R6b87cc72",
-        "R9e835348"
+        "R9e835348",
+        "Rde9dfa11"
       ],
       "publish_stage": "fast"
     }
