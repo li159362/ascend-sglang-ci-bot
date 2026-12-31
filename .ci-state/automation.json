@@ -1,6 +1,6 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": "2026-12-31T08:00:56Z",
+  "updated_at": "2026-12-31T09:02:08Z",
   "days": {
     "2026-12-30": {
       "last_checked_at": "2026-12-30T15:00:57Z",
@@ -66,17 +66,18 @@
       "publish_stage": "fast"
     },
     "2026-12-31": {
-      "last_checked_at": "2026-12-31T08:00:56Z",
-      "last_checked_signature": "261ac88ce34e5faf3afd7cb807b55b4928f003e98170be4a059101cb8371db53",
-      "last_published_at": "2026-12-31T02:01:49Z",
-      "last_published_signature": "261ac88ce34e5faf3afd7cb807b55b4928f003e98170be4a059101cb8371db53",
-      "last_evidence_at": "2026-12-31T02:01:49Z",
-      "last_evidence_signature": "261ac88ce34e5faf3afd7cb807b55b4928f003e98170be4a059101cb8371db53",
+      "last_checked_at": "2026-12-31T09:00:54Z",
+      "last_checked_signature": "d5e935013345047b96356509def8499166b48229dbc5ede46c29cb9998c0d12f",
+      "last_published_at": "2026-12-31T09:02:08Z",
+      "last_published_signature": "d5e935013345047b96356509def8499166b48229dbc5ede46c29cb9998c0d12f",
+      "last_evidence_at": "2026-12-31T09:02:08Z",
+      "last_evidence_signature": "d5e935013345047b96356509def8499166b48229dbc5ede46c29cb9998c0d12f",
       "problem_signatures": {
         "R0e580838": "d79b3d4532a88328410b2a1129de22a2815893388b17fb024a32e3bbfe1f74fe",
         "R6b87cc72": "558bbb14c60eb7c65114f68383cf4db2f7c3c061b71f032250073c7bb9f9b308",
         "R9bfccee5": "6a8890441c2329c11be502e7dea48cff905b92c23da6721c973cf456c0bebf51",
-        "Rde9dfa11": "566f9b545d8b464612f58582905c80f5282bb828a257a0613b0cc9442555d604"
+        "Rde9dfa11": "566f9b545d8b464612f58582905c80f5282bb828a257a0613b0cc9442555d604",
+        "Rdb96b59f": "049266ef46422a11bfb6ba3d8104177fa5d182412b59354868749141bdfa6dd4"
       },
       "runs": [
         {
@@ -86,6 +87,14 @@
           "conclusion": "success",
           "head_sha": "e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799",
           "html_url": "https://github.com/sgl-project/sglang/actions/runs/52830512151"
+        },
+        {
+          "id": 52929219015,
+          "workflow": "nightly-pr-test-npu.yml",
+          "status": "completed",
+          "conclusion": "failure",
+          "head_sha": "901720a650b2df064b1679406cd36747b2db0705",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52929219015"
         },
         {
           "id": 52788140362,
@@ -100,30 +109,26 @@
         "R0e580838",
         "R6b87cc72",
         "R9bfccee5",
-        "Rde9dfa11"
+        "Rde9dfa11",
+        "Rdb96b59f"
       ],
       "partial": false,
       "in_progress_runs": [],
-      "pending": {
-        "signature": "261ac88ce34e5faf3afd7cb807b55b4928f003e98170be4a059101cb8371db53",
-        "changed": false,
-        "reportable": true,
-        "deep_needed": [],
-        "dispatch_deep": false,
-        "reason": "unchanged"
-      },
+      "pending": null,
       "evidence_meta": {
         "stage": "merged",
         "mode": null,
         "evidence_mode": null,
         "fallback": false,
         "deep_candidates_used": [
+          "R0e580838",
           "R6b87cc72",
           "R9bfccee5",
           "Rde9dfa11"
         ]
       },
       "deep_candidates_used": [
+        "R0e580838",
         "R6b87cc72",
         "R9bfccee5",
         "Rde9dfa11"
