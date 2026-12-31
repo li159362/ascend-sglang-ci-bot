@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2026-12-31T02:22:26Z",
+  "updated_at": "2026-12-31T09:18:58Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -607,6 +607,49 @@
           "error": null,
           "completed_at": "2026-12-31T02:22:26Z",
           "run_id": "52883379119"
+        },
+        "Rdb96b59f": {
+          "signature": "049266ef46422a11bfb6ba3d8104177fa5d182412b59354868749141bdfa6dd4",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "Rdb96b59f",
+              "triage": "Retrieve the diffusion-failures-npu-2-part0-1 artifact and server logs to confirm whether qwen_image_t2i_2npu ran the dense ring path on NPU. Rerun the case at 901720a and on a build with #63212 reverted (or with non-CUDA dense ring routed back to the previous path); if SSIM/PSNR return to GT, fix or guard the new P2P ring path for NPU before refreshing GT.",
+              "notes": "Checked all 130 commits between the last pass e3bba95b and first fail 901720a. qwen_image_t2i_2npu is the only case in the 2-NPU Ascend suite using ring_degree=2; other 2-NPU cases use TP or Ulysses. Ruled out NPU LLM-only commits (dsv4/dsa/dspark/MiniMax-M3) and MAGI-2-specific changes. No open or merged follow-up fix for this failure was found.",
+              "hypothesis": {
+                "confidence": "MEDIUM",
+                "text": "The 'custom container implementation failed' message is the job wrapper reporting that the Run test step exited non-zero, not a runner container failure: the only failing case is qwen_image_t2i_2npu, which failed consistency with SSIM 0.8982 and PSNR 21.01 against thresholds 0.95/28.0. https://github.com/sgl-project/sglang/pull/63212 (https://github.com/sgl-project/sglang/commit/186cbe26dcf3de10f97a86a8295cd824ae2ce2d1) is the only in-range change to the non-causal ring-attention path this test alone uses, replacing the PyTorch templated ring path with a new P2P implementation that was validated on NVIDIA/Gloo but not on NPU.",
+                "disconfirming": "No NPU server logs or diffusion-failure artifact were available, #63212's own tests report ring parity on NVIDIA/Gloo, and other in-range diffusion changes (residency/auto-tuning, async stage execution) could also shift outputs; this is a single failing occurrence."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/52929219015/job/163870053964",
+                "https://github.com/sgl-project/sglang/actions/runs/52929219015",
+                "https://github.com/sgl-project/sglang/actions/runs/52830512151/job/163697133326",
+                "https://github.com/sgl-project/sglang/pull/63212",
+                "https://github.com/sgl-project/sglang/commit/186cbe26dcf3de10f97a86a8295cd824ae2ce2d1",
+                "https://github.com/sgl-project/sglang/blob/901720a650b2df064b1679406cd36747b2db0705/python/sglang/multimodal_gen/test/server/ascend/test_server_2_npu.py",
+                "https://github.com/sgl-project/sglang/blob/901720a650b2df064b1679406cd36747b2db0705/python/sglang/multimodal_gen/test/server/ascend/testcase_configs_npu.py",
+                "https://github.com/sgl-project/sglang/blob/901720a650b2df064b1679406cd36747b2db0705/python/sglang/multimodal_gen/runtime/models/dits/qwen_image.py",
+                "https://github.com/sgl-project/sglang/blob/901720a650b2df064b1679406cd36747b2db0705/python/sglang/multimodal_gen/runtime/layers/attention/parallel/usp.py"
+              ],
+              "suspects": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 63212,
+                  "sha": "186cbe26dcf3de10f97a86a8295cd824ae2ce2d1",
+                  "confidence": "MEDIUM",
+                  "evidence": "Merged after the last passing run and before this failure; rewrote ring_attn() so non-causal, zero-dropout calls use the new _ring_p2p_attention path instead of torch _templated_ring_attention. qwen_image_t2i_2npu is the only 2-NPU Ascend case configured with ring_degree=2, and QwenImage uses USPAttention with causal=False and dropout=0, so it is the case exposed to this change.",
+                  "last_pass_sha": "e3bba95b973c0e8e0daac5ce0ba0f8b8d6828799",
+                  "first_fail_sha": "901720a650b2df064b1679406cd36747b2db0705",
+                  "related_prs": []
+                }
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2026-12-31T09:18:58Z",
+          "run_id": "52936632151"
         }
       }
     }
