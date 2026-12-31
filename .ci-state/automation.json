@@ -1,6 +1,6 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": "2026-12-31T21:01:28Z",
+  "updated_at": "2026-12-31T22:00:59Z",
   "days": {
     "2026-12-30": {
       "last_checked_at": "2026-12-30T15:00:57Z",
@@ -143,7 +143,7 @@
       "publish_stage": "fast"
     },
     "2027-01-01": {
-      "last_checked_at": "2026-12-31T21:00:56Z",
+      "last_checked_at": "2026-12-31T22:00:59Z",
       "last_checked_signature": "b06b7280bc882f924cd79c66820eff17c75f5ac32ad1280eb2af0c4ebc403be9",
       "last_published_at": "2026-12-31T21:01:28Z",
       "last_published_signature": "b06b7280bc882f924cd79c66820eff17c75f5ac32ad1280eb2af0c4ebc403be9",
@@ -173,7 +173,14 @@
       "in_progress_runs": [
         52996685092
       ],
-      "pending": null,
+      "pending": {
+        "signature": "b06b7280bc882f924cd79c66820eff17c75f5ac32ad1280eb2af0c4ebc403be9",
+        "changed": false,
+        "reportable": true,
+        "deep_needed": [],
+        "dispatch_deep": false,
+        "reason": "unchanged"
+      },
       "evidence_meta": {
         "stage": "evidence",
         "mode": "facts-only",
