@@ -1,6 +1,6 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": "2026-12-31T16:00:59Z",
+  "updated_at": "2026-12-31T17:01:00Z",
   "days": {
     "2026-12-30": {
       "last_checked_at": "2026-12-30T15:00:57Z",
@@ -143,24 +143,35 @@
       "publish_stage": "fast"
     },
     "2027-01-01": {
-      "last_checked_at": "2026-12-31T16:00:59Z",
-      "last_checked_signature": "5edcc4e3a8a940b21a94def476e92eb124615f4fc96fb677ac256d899c118e2c",
+      "last_checked_at": "2026-12-31T17:01:00Z",
+      "last_checked_signature": "5cb8bf165d21c1654d9edbe74add50449fee54c270ac3f7e168a0380030cb125",
       "last_published_at": null,
       "last_published_signature": null,
       "last_evidence_at": null,
       "last_evidence_signature": null,
       "problem_signatures": {},
-      "runs": [],
+      "runs": [
+        {
+          "id": 52996685092,
+          "workflow": "nightly-test-npu.yml",
+          "status": "in_progress",
+          "conclusion": null,
+          "head_sha": "8a5cc3c8d9e00dbf653618e098e959392230947d",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/52996685092"
+        }
+      ],
       "problems": [],
-      "partial": false,
-      "in_progress_runs": [],
+      "partial": true,
+      "in_progress_runs": [
+        52996685092
+      ],
       "pending": {
-        "signature": "5edcc4e3a8a940b21a94def476e92eb124615f4fc96fb677ac256d899c118e2c",
+        "signature": "5cb8bf165d21c1654d9edbe74add50449fee54c270ac3f7e168a0380030cb125",
         "changed": false,
         "reportable": false,
         "deep_needed": [],
         "dispatch_deep": false,
-        "reason": "no runs for day"
+        "reason": "in-progress with no failures yet; waiting for first failure or completion"
       }
     }
   }
