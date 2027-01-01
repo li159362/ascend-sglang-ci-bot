@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2027-01-01T03:11:09Z",
+  "updated_at": "2027-01-01T17:59:02Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -692,6 +692,37 @@
           "error": null,
           "completed_at": "2027-01-01T03:11:09Z",
           "run_id": "53079672440"
+        }
+      }
+    },
+    "2027-01-02": {
+      "problems": {
+        "R885dfc45": {
+          "signature": "99e3f91f57098da09c83e08d0e208af36e7503b8730b7a9355ceb8a998e6bc1d",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R885dfc45",
+              "triage": "Rerun the failing test/job to check reproducibility and record the score. If it recurs, compare score distributions across runs and inspect whether the 0.79 threshold/sample size (200, 5-shot, greedy) gives enough tolerance; evaluate whether EPLB rebalancing or EP all-to-all reduction order changes a few completions. If the failure becomes persistent, capture server logs and compare against the last-passing commit to isolate environment or dependency differences.",
+              "notes": "Checked all 71 commits in the range. Only NPU runtime change is #58800 in ascend_dsv4_backend.py (DeepSeek-V4.1 low-ratio attention), not used by DeepSeek-Coder-V2-Lite. The MoE standard-dispatcher change #63533 only branches when per-rank fused shared slots are enabled, which requires shared-expert fusion; DeepSeek-V2 shared fusion is disabled (architecture/count/platform gate), and this test uses AscendOpsDispatcher. Scheduler change #51281 only makes an existing default configurable; sampling change #63602 targets speculative vocab-sharded argmax. Open PR #59367 tightens GSM8K tolerance handling in the NPU accuracy utility, but it does not modify this test file.",
+              "hypothesis": {
+                "confidence": "LOW",
+                "text": "No commit in the 71-commit range between the last pass and first fail changes the code path exercised by this test (DeepSeek-Coder-V2-Lite with the ascend attention backend, ascend_ops MoE dispatcher, EPLB and moe-dense-tp-size=1). The result 0.785 (157/200) is one GSM8K question below the 0.79 assertion, consistent with a borderline accuracy threshold or run-to-run variance rather than a verified regression.",
+                "disconfirming": "Five consecutive prior runs passed, so a low-frequency deterministic or environment-dependent regression cannot be ruled out from static inspection alone."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300",
+                "https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a",
+                "https://github.com/sgl-project/sglang/blob/fdcc10c123002d529252840d190e0f2f3b0f255a/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_moe_dense_tp_size.py",
+                "https://github.com/sgl-project/sglang/actions/runs/52996685092",
+                "https://github.com/sgl-project/sglang/pull/59367"
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2027-01-01T17:59:02Z",
+          "run_id": "53176299268"
         }
       }
     }
