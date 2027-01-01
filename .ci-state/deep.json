@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2027-01-01T17:59:02Z",
+  "updated_at": "2027-01-01T21:13:57Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -723,6 +723,14 @@
           "error": null,
           "completed_at": "2027-01-01T17:59:02Z",
           "run_id": "53176299268"
+        },
+        "Rdb96b59f": {
+          "signature": "e5ff1723f4e6a9d05368a65b844663e3205824a8563df89cf543da5e0ed02bd8",
+          "status": "failed",
+          "candidates": [],
+          "error": "deep OpenCode job failed or timed out (see job logs)",
+          "completed_at": "2027-01-01T21:13:57Z",
+          "run_id": "53199646822"
         }
       }
     }
