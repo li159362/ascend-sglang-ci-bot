@@ -1,26 +1,26 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2027-01-02",
-  "generated_at": "2027-01-01T21:17:20Z",
+  "generated_at": "2027-01-01T22:04:18Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 6,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/6",
     "state": "open",
-    "updated_at": "2027-01-01T21:17:19Z"
+    "updated_at": "2027-01-01T22:04:18Z"
   },
-  "status": "RED",
+  "status": "YELLOW",
   "tldr": [
-    "Four tests first failed in run 52134850847 after passing in run 51972598113: Kimi K3 decode-prefix performance, EPLB Qwen3 GSM8K accuracy, Kimi K3 GPQA script failure, and DeepSeek V4 Pro GPQA accuracy."
+    "Two new failures appeared today: a GSM8K accuracy miss in test_npu_moe_dense_tp_size.py and a dependency-install failure in the multimodal PR job; the multi-node GLM-5.3 GPQA case failed again after its Dec 30 failure."
   ],
   "ask": [
-    "Inspect the four failed job logs in run 52134850847 to confirm whether the multi-node failures are setup/serving issues or real test regressions.",
-    "Rerun the failed jobs to distinguish transient multi-node variance from reproducible failures.",
-    "Review NPU-relevant changes in the 101-commit range between 5e7e60ed1a and 699b344fc7, since all four tests passed in the previous run."
+    "Check the archived pod logs for the restarted GLM-5.3 pod and rerun the multi-node GPQA case once the restart cause is understood (https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164736532929).",
+    "Rerun test_npu_moe_dense_tp_size.py to see whether the 0.785 GSM8K score is reproducible, then bisect the 71-commit range if it repeats (https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300).",
+    "Fix the NPU container/package index so triton-ascend 3.6.0.post3 can resolve triton 3.6.0, then rerun the multimodal PR job (https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048)."
   ],
   "summary": {
     "problems": 3,
-    "covered": 1,
+    "covered": 3,
     "test_problems": 2,
     "failed_jobs": 3,
     "target_run": 53192740104,
@@ -123,14 +123,14 @@
   "problems": [
     {
       "id": "R1376c7c3",
-      "title": "test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py",
+      "title": "Multi-node GLM-5.3 W8A8 GPQA accuracy test pods restart before result",
       "kind": "test",
       "status": "continuing",
-      "notes_status": null,
-      "confidence": null,
-      "hypothesis": null,
-      "disconfirming": null,
-      "triage": null,
+      "notes_status": "Continuing; failed in the Dec 30 and Jan 2 nightly runs after the Dec 28 pass; intervening results were unknown.",
+      "confidence": "HIGH",
+      "hypothesis": "In both the first-fail and today's jobs the multi-node e2e monitor raised because a prefill or decode pod restarted twice and the expected log pattern was not detected, so no test function result was parsed.",
+      "disconfirming": "The job logs confirm the pod restarts, but the reason the pod restarted is not available in the quoted output.",
+      "triage": "Read the archived node logs for the restarted pod from the job output to find the crash or startup error, then rerun the case once the restart cause is fixed.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -159,21 +159,21 @@
       },
       "evidence": [
         "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164736532929",
+        "https://github.com/sgl-project/sglang/actions/runs/52560165198/job/162813294073",
         "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...3790cd2c354c7076b1607ba96a41ac9dc57f7c99",
-        "https://github.com/sgl-project/sglang/blob/3790cd2c354c7076b1607ba96a41ac9dc57f7c99/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py",
-        "https://github.com/sgl-project/sglang/actions/runs/52134850847"
+        "https://github.com/sgl-project/sglang/blob/3790cd2c354c7076b1607ba96a41ac9dc57f7c99/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py"
       ]
     },
     {
       "id": "R885dfc45",
-      "title": "test_npu_moe_dense_tp_size.py::test_gsm8k",
+      "title": "MoE dense TP size GSM8K accuracy drops below 0.79 threshold",
       "kind": "test",
       "status": "new",
-      "notes_status": null,
+      "notes_status": "New today; passed the previous five recorded nightly runs.",
       "confidence": "LOW",
-      "hypothesis": "No commit in the 71-commit range between the last pass and first fail changes the code path exercised by this test (DeepSeek-Coder-V2-Lite with the ascend attention backend, ascend_ops MoE dispatcher, EPLB and moe-dense-tp-size=1). The result 0.785 (157/200) is one GSM8K question below the 0.79 assertion, consistent with a borderline accuracy threshold or run-to-run variance rather than a verified regression.",
-      "disconfirming": "Five consecutive prior runs passed, so a low-frequency deterministic or environment-dependent regression cannot be ruled out from static inspection alone.",
-      "triage": "Rerun the failing test/job to check reproducibility and record the score. If it recurs, compare score distributions across runs and inspect whether the 0.79 threshold/sample size (200, 5-shot, greedy) gives enough tolerance; evaluate whether EPLB rebalancing or EP all-to-all reduction order changes a few completions. If the failure becomes persistent, capture server logs and compare against the last-passing commit to isolate environment or dependency differences.",
+      "hypothesis": "The GSM8K score came in at 0.785, just under the 0.79 assertion threshold, on the first failing run after five passes; no specific code change is shown to cause the dip.",
+      "disconfirming": "Only one failing sample exists and the 71-commit range is mostly unrelated targets, so run-to-run variance cannot be excluded.",
+      "triage": "Inspect the evaluation log and rerun test_gsm8k to check reproducibility; if it repeats, bisect the NPU-relevant commits in the last-pass to first-fail range.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -202,22 +202,22 @@
       },
       "evidence": [
         "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300",
+        "https://github.com/sgl-project/sglang/actions/runs/52996685092",
         "https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a",
         "https://github.com/sgl-project/sglang/blob/fdcc10c123002d529252840d190e0f2f3b0f255a/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_moe_dense_tp_size.py",
-        "https://github.com/sgl-project/sglang/actions/runs/52996685092",
         "https://github.com/sgl-project/sglang/pull/59367"
       ]
     },
     {
       "id": "Rdb96b59f",
-      "title": "multimodal-gen-test-4-npu-a3 — ##[error]Executing the custom container implementation failed. Please contact yo",
+      "title": "PR multimodal 4-NPU job fails in dependency install because triton 3.6.0 is unavailable",
       "kind": "infra",
       "status": "new",
-      "notes_status": null,
-      "confidence": null,
-      "hypothesis": null,
-      "disconfirming": null,
-      "triage": null,
+      "notes_status": "New today; no test ran.",
+      "confidence": "HIGH",
+      "hypothesis": "The Install dependencies step fails while pip resolves triton-ascend==3.6.0.post3: no matching distribution is found for its required triton==3.6.0, so the test step is skipped.",
+      "disconfirming": "The job annotation also reports a custom container implementation failure from the self-hosted runner, which could be an independent or primary infra issue.",
+      "triage": "Make triton 3.6.0 available in the container/package index or pin a compatible triton-ascend version, then rerun the multimodal PR job.",
       "fix_note": null,
       "workflows": [
         "nightly-pr-test-npu.yml"
@@ -245,7 +245,8 @@
         "total_commits": null
       },
       "evidence": [
-        "https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048"
+        "https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048",
+        "https://github.com/sgl-project/sglang/actions/runs/53192740104"
       ]
     }
   ],
@@ -267,12 +268,7 @@
     "errors": [],
     "warnings": [],
     "downgraded": [],
-    "dropped": [
-      "unknown problem key R26166e8d",
-      "unknown problem key R6b87cc72",
-      "unknown problem key R9bfccee5",
-      "unknown problem key Rcd40d610"
-    ],
+    "dropped": [],
     "timeline": [],
     "later_candidates": []
   },
