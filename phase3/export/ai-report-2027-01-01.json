@@ -1,27 +1,26 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2027-01-01",
-  "generated_at": "2027-01-01T03:03:10Z",
+  "generated_at": "2027-01-01T03:13:26Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 5,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/5",
     "state": "open",
-    "updated_at": "2027-01-01T03:03:10Z"
+    "updated_at": "2027-01-01T03:13:25Z"
   },
   "status": "YELLOW",
   "tldr": [
-    "First observed failure of nightly-test-8-npu-a3 after passes on 12/25 and 12/26; the EPLB Qwen3-30B-A3B-w8a8 GSM8K test scored 0.85 and then 0.82 on retry against a 0.86 threshold.",
-    "Rerun the nightly-test-8-npu-a3 test at commit 699b344fc7 to see whether the below-threshold score reproduces.",
-    "If it reproduces, bisect the 101-commit range focusing on EPLB and NPU runtime changes."
+    "Nightly run 52996685092 failed on the kimi_k3 w4a8 32p decode-prefix performance test; the PR nightly workflow passed.",
+    "The kimi_k3 w4a8 32p decode-prefix performance test has failed in 4 of 6 recorded nightly runs since 2026-12-27, with two unknown results."
   ],
   "ask": [
-    "Rerun [job 161209963211](https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211) or the test at [commit 699b344fc7](https://github.com/sgl-project/sglang/commit/699b344fc796b024ac3a96d2e6a167d23645d96d) to distinguish flaky accuracy variance from a regression.",
-    "If it reproduces, review EPLB rebalance/balancedness server logs and bisect [the 101-commit compare range](https://github.com/sgl-project/sglang/compare/5e7e60ed1a...699b344fc7)."
+    "Check the failing job log at https://github.com/sgl-project/sglang/actions/runs/52996685092/job/164336906085 to confirm the measured value and threshold.",
+    "Review recent commits touching the kimi_k3 w4a8 test or its performance threshold."
   ],
   "summary": {
     "problems": 1,
-    "covered": 0,
+    "covered": 1,
     "test_problems": 1,
     "failed_jobs": 1,
     "target_run": 52996685092,
@@ -124,14 +123,14 @@
   "problems": [
     {
       "id": "R26166e8d",
-      "title": "test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py::test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix",
+      "title": "kimi_k3 w4a8 32p decode-prefix performance test exceeds 31.0 threshold (31.6)",
       "kind": "test",
       "status": "continuing",
-      "notes_status": null,
-      "confidence": null,
-      "hypothesis": null,
-      "disconfirming": null,
-      "triage": null,
+      "notes_status": "Continuing: failed again on 2027-01-01; 4 failures in 6 recorded runs since 2026-12-27.",
+      "confidence": "LOW",
+      "hypothesis": "The test asserts a measured value of 31.6 against an upper limit of 31.0, indicating either a performance regression in this workload or an outdated threshold; the available evidence does not distinguish between the two.",
+      "disconfirming": "Two intermediate runs (52560165198 and 52788140362) have unknown results, and no failing diff or PR range is provided; the small exceedance could also be run-to-run variance.",
+      "triage": "Open the failing job log to identify the metric and command, compare against the test file at commit 5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3, and inspect commits between the last passing and failing runs before deciding between a threshold update and a regression fix.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -160,14 +159,47 @@
       },
       "evidence": [
         "https://github.com/sgl-project/sglang/actions/runs/52996685092/job/164336906085",
-        "https://github.com/sgl-project/sglang/blob/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py"
+        "https://github.com/sgl-project/sglang/blob/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py",
+        "https://github.com/sgl-project/sglang/actions/runs/51972598113",
+        "https://github.com/sgl-project/sglang/commit/15875e035f63387ba17d02f4787c601e7b837506",
+        "https://github.com/sgl-project/sglang/pull/53224"
       ]
     }
   ],
-  "prs": [],
+  "prs": [
+    {
+      "problem_id": "R26166e8d",
+      "kind": "cause",
+      "repo": "sgl-project/sglang",
+      "number": 53224,
+      "url": "https://github.com/sgl-project/sglang/pull/53224",
+      "title": "[Fix] [Ascend] dspark: dspark accept folded into graph on npu",
+      "author": "vstone-w",
+      "state": "merged",
+      "confidence": "LOW",
+      "evidence": "This PR makes NPU static DSpark verify use a standalone accept epilogue and marks it fold-eligible even when attention DP is enabled. The failing test runs DSPARK with attn-dp-size=4 and SGLANG_RAGGED_VERIFY_MODE=static, so its decode accept path changes with this commit, and the first observed failure follows it by hours.",
+      "workflow": "nightly-test-npu.yml",
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "merged_at": "2026-12-26T01:17:18Z"
+    }
+  ],
   "board": {
     "window": "report 2027-01-01",
-    "authors": []
+    "authors": [
+      {
+        "author": "vstone-w",
+        "causes": [
+          {
+            "number": 53224,
+            "title": "[Fix] [Ascend] dspark: dspark accept folded into graph on npu",
+            "url": "https://github.com/sgl-project/sglang/pull/53224"
+          }
+        ],
+        "fixes": []
+      }
+    ]
   },
   "issue_comments": [],
   "issue_comments_meta": {
@@ -182,10 +214,20 @@
     "errors": [],
     "warnings": [],
     "downgraded": [],
-    "dropped": [
-      "unknown problem key P1"
+    "dropped": [],
+    "timeline": [
+      {
+        "problem_id": "R26166e8d",
+        "pr": 53224,
+        "sha": "15875e035f63387ba17d02f4787c601e7b837506",
+        "status": "accepted",
+        "basis": "ancestor_of_first_fail",
+        "reason": "commit 15875e035f is an ancestor of first-fail commit 5e7e60ed1a; no last-pass run exists in facts",
+        "merged_at": "2026-12-26T01:17:18Z",
+        "first_fail_sha": "5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3",
+        "last_pass_sha": null
+      }
     ],
-    "timeline": [],
     "later_candidates": []
   },
   "generated_by": "npu-ci-bot phase3 (read-only facts; OpenCode notes; code validation)"
