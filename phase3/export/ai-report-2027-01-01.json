@@ -1,22 +1,21 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2027-01-01",
-  "generated_at": "2027-01-01T03:13:26Z",
+  "generated_at": "2027-01-01T09:03:09Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 5,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/5",
     "state": "open",
-    "updated_at": "2027-01-01T03:13:25Z"
+    "updated_at": "2027-01-01T09:03:08Z"
   },
   "status": "YELLOW",
   "tldr": [
-    "Nightly run 52996685092 failed on the kimi_k3 w4a8 32p decode-prefix performance test; the PR nightly workflow passed.",
-    "The kimi_k3 w4a8 32p decode-prefix performance test has failed in 4 of 6 recorded nightly runs since 2026-12-27, with two unknown results."
+    "first observed failure of nightly-test-8-npu-a3 on scheduled main"
   ],
   "ask": [
-    "Check the failing job log at https://github.com/sgl-project/sglang/actions/runs/52996685092/job/164336906085 to confirm the measured value and threshold.",
-    "Review recent commits touching the kimi_k3 w4a8 test or its performance threshold."
+    "rerun nightly-test-8-npu-a3 on main to check whether GSM8K accuracy recovers above 0.86",
+    "inspect the 101-commit range between 5e7e60ed1a and 699b344fc7 for MoE/EPLB/quantization changes that could shift Qwen3-30B-A3B-w8a8 accuracy"
   ],
   "summary": {
     "problems": 1,
@@ -26,7 +25,7 @@
     "target_run": 52996685092,
     "workflow": "nightly-test-npu.yml, nightly-pr-test-npu.yml",
     "workflows": 2,
-    "runs": 2
+    "runs": 3
   },
   "workflows": [
     {
@@ -78,10 +77,26 @@
           "failed_jobs": 0,
           "excluded_jobs": 5,
           "test_problems": 0
+        },
+        {
+          "id": 53111415214,
+          "workflow": "nightly-pr-test-npu.yml",
+          "event": "schedule",
+          "branch": "main",
+          "head_sha": "85be2c67090cd0df44740e0386bcb384992a7bf0",
+          "created_at": "2027-01-01T08:11:51Z",
+          "conclusion": "success",
+          "status": "completed",
+          "run_attempt": 1,
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/53111415214",
+          "kind": "nightly_pr",
+          "failed_jobs": 0,
+          "excluded_jobs": 5,
+          "test_problems": 0
         }
       ],
       "failed_jobs": 0,
-      "excluded_jobs": 5,
+      "excluded_jobs": 10,
       "test_problems": 0,
       "infra_problems": 0
     }
@@ -118,19 +133,35 @@
       "failed_jobs": 0,
       "excluded_jobs": 5,
       "test_problems": 0
+    },
+    {
+      "id": 53111415214,
+      "workflow": "nightly-pr-test-npu.yml",
+      "event": "schedule",
+      "branch": "main",
+      "head_sha": "85be2c67090cd0df44740e0386bcb384992a7bf0",
+      "created_at": "2027-01-01T08:11:51Z",
+      "conclusion": "success",
+      "status": "completed",
+      "run_attempt": 1,
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/53111415214",
+      "kind": "nightly_pr",
+      "failed_jobs": 0,
+      "excluded_jobs": 5,
+      "test_problems": 0
     }
   ],
   "problems": [
     {
       "id": "R26166e8d",
-      "title": "kimi_k3 w4a8 32p decode-prefix performance test exceeds 31.0 threshold (31.6)",
+      "title": "test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py::test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix",
       "kind": "test",
       "status": "continuing",
-      "notes_status": "Continuing: failed again on 2027-01-01; 4 failures in 6 recorded runs since 2026-12-27.",
+      "notes_status": null,
       "confidence": "LOW",
-      "hypothesis": "The test asserts a measured value of 31.6 against an upper limit of 31.0, indicating either a performance regression in this workload or an outdated threshold; the available evidence does not distinguish between the two.",
-      "disconfirming": "Two intermediate runs (52560165198 and 52788140362) have unknown results, and no failing diff or PR range is provided; the small exceedance could also be run-to-run variance.",
-      "triage": "Open the failing job log to identify the metric and command, compare against the test file at commit 5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3, and inspect commits between the last passing and failing runs before deciding between a threshold update and a regression fix.",
+      "hypothesis": "Commit https://github.com/sgl-project/sglang/commit/15875e035f63387ba17d02f4787c601e7b837506 (PR #53224) enabled the standalone static DSpark accept epilogue under attention DP on NPU, changing the verify/accept path exercised by this test (DSPARK, attn-dp-size=4, SGLANG_RAGGED_VERIFY_MODE=static) and is the strongest timeline-consistent candidate for the TPOT miss (31.6 ms vs the 31.0 ms gate).",
+      "disconfirming": "No last-passing run is present in the facts, so a pre-#53224 passing baseline cannot be verified; the commit is an accept-path optimization that could also reduce latency, and a ~1.6 ms miss may instead be noise or baseline drift.",
+      "triage": "Compare TPOT and accepted-draft length from this job log against runs before #53224; if logs are unavailable, rerun once to measure variance. Test the same case with and without the standalone static accept path under attention DP. Note that Kimi-K3 32P multi-node mix suites were temporarily disabled in #62322 and re-enabled in #63085.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -159,10 +190,10 @@
       },
       "evidence": [
         "https://github.com/sgl-project/sglang/actions/runs/52996685092/job/164336906085",
-        "https://github.com/sgl-project/sglang/blob/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py",
         "https://github.com/sgl-project/sglang/actions/runs/51972598113",
         "https://github.com/sgl-project/sglang/commit/15875e035f63387ba17d02f4787c601e7b837506",
-        "https://github.com/sgl-project/sglang/pull/53224"
+        "https://github.com/sgl-project/sglang/pull/53224",
+        "https://github.com/sgl-project/sglang/blob/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py"
       ]
     }
   ],
@@ -214,7 +245,9 @@
     "errors": [],
     "warnings": [],
     "downgraded": [],
-    "dropped": [],
+    "dropped": [
+      "unknown problem key P1"
+    ],
     "timeline": [
       {
         "problem_id": "R26166e8d",
