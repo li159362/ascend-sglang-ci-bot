@@ -1,24 +1,29 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2027-01-01",
-  "generated_at": "2026-12-31T21:01:29Z",
-  "model": null,
+  "generated_at": "2027-01-01T03:03:10Z",
+  "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 5,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/5",
     "state": "open",
-    "updated_at": "2026-12-31T21:01:28Z"
+    "updated_at": "2027-01-01T03:03:10Z"
   },
   "status": "YELLOW",
   "tldr": [
-    "Facts only: runs still in progress; no failed jobs recorded yet."
+    "First observed failure of nightly-test-8-npu-a3 after passes on 12/25 and 12/26; the EPLB Qwen3-30B-A3B-w8a8 GSM8K test scored 0.85 and then 0.82 on retry against a 0.86 threshold.",
+    "Rerun the nightly-test-8-npu-a3 test at commit 699b344fc7 to see whether the below-threshold score reproduces.",
+    "If it reproduces, bisect the 101-commit range focusing on EPLB and NPU runtime changes."
   ],
-  "ask": [],
+  "ask": [
+    "Rerun [job 161209963211](https://github.com/sgl-project/sglang/actions/runs/52134850847/job/161209963211) or the test at [commit 699b344fc7](https://github.com/sgl-project/sglang/commit/699b344fc796b024ac3a96d2e6a167d23645d96d) to distinguish flaky accuracy variance from a regression.",
+    "If it reproduces, review EPLB rebalance/balancedness server logs and bisect [the 101-commit compare range](https://github.com/sgl-project/sglang/compare/5e7e60ed1a...699b344fc7)."
+  ],
   "summary": {
-    "problems": 0,
+    "problems": 1,
     "covered": 0,
-    "test_problems": 0,
-    "failed_jobs": 0,
+    "test_problems": 1,
+    "failed_jobs": 1,
     "target_run": 52996685092,
     "workflow": "nightly-test-npu.yml, nightly-pr-test-npu.yml",
     "workflows": 2,
@@ -38,19 +43,19 @@
           "branch": "main",
           "head_sha": "8a5cc3c8d9e00dbf653618e098e959392230947d",
           "created_at": "2026-12-31T16:08:40Z",
-          "conclusion": null,
-          "status": "in_progress",
+          "conclusion": "failure",
+          "status": "completed",
           "run_attempt": 1,
           "html_url": "https://github.com/sgl-project/sglang/actions/runs/52996685092",
           "kind": "nightly",
-          "failed_jobs": 0,
-          "excluded_jobs": 0,
-          "test_problems": 0
+          "failed_jobs": 1,
+          "excluded_jobs": 1,
+          "test_problems": 1
         }
       ],
-      "failed_jobs": 0,
-      "excluded_jobs": 0,
-      "test_problems": 0,
+      "failed_jobs": 1,
+      "excluded_jobs": 1,
+      "test_problems": 1,
       "infra_problems": 0
     },
     {
@@ -90,14 +95,14 @@
       "branch": "main",
       "head_sha": "8a5cc3c8d9e00dbf653618e098e959392230947d",
       "created_at": "2026-12-31T16:08:40Z",
-      "conclusion": null,
-      "status": "in_progress",
+      "conclusion": "failure",
+      "status": "completed",
       "run_attempt": 1,
       "html_url": "https://github.com/sgl-project/sglang/actions/runs/52996685092",
       "kind": "nightly",
-      "failed_jobs": 0,
-      "excluded_jobs": 0,
-      "test_problems": 0
+      "failed_jobs": 1,
+      "excluded_jobs": 1,
+      "test_problems": 1
     },
     {
       "id": 53030813331,
@@ -116,7 +121,49 @@
       "test_problems": 0
     }
   ],
-  "problems": [],
+  "problems": [
+    {
+      "id": "R26166e8d",
+      "title": "test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py::test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix",
+      "kind": "test",
+      "status": "continuing",
+      "notes_status": null,
+      "confidence": null,
+      "hypothesis": null,
+      "disconfirming": null,
+      "triage": null,
+      "fix_note": null,
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "tests": [
+        {
+          "file": "test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py",
+          "function": "test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix",
+          "error": "AssertionError: 31.6 not less than or equal to 31.0"
+        }
+      ],
+      "jobs": [
+        {
+          "id": 164336906085,
+          "name": "multi-node-mix-poc (kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix, 4, test/registered/npu/perfo... / kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix",
+          "url": "https://github.com/sgl-project/sglang/actions/runs/52996685092/job/164336906085",
+          "hardware": "a3"
+        }
+      ],
+      "history": {
+        "last_pass_run": null,
+        "first_fail_run": 51972598113,
+        "occurrences": 4,
+        "compare_url": null,
+        "total_commits": null
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/52996685092/job/164336906085",
+        "https://github.com/sgl-project/sglang/blob/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py"
+      ]
+    }
+  ],
   "prs": [],
   "board": {
     "window": "report 2027-01-01",
@@ -135,7 +182,9 @@
     "errors": [],
     "warnings": [],
     "downgraded": [],
-    "dropped": [],
+    "dropped": [
+      "unknown problem key P1"
+    ],
     "timeline": [],
     "later_candidates": []
   },
