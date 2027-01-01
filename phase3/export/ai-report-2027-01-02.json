@@ -1,0 +1,146 @@
+{
+  "schema_version": "ai-report-v1",
+  "date": "2027-01-02",
+  "generated_at": "2027-01-01T17:52:06Z",
+  "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
+  "issue": {
+    "number": 6,
+    "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/6",
+    "state": "open",
+    "updated_at": "2027-01-01T17:52:05Z"
+  },
+  "status": "YELLOW",
+  "tldr": [
+    "test_npu_moe_dense_tp_size.py::test_gsm8k failed for the first time in the last 6 nights (0.785 accuracy vs 0.79 threshold) in nightly-test-2-npu-a3."
+  ],
+  "ask": [
+    "Rerun the failed nightly-test-2-npu-a3 job to determine whether test_gsm8k is flaky or a persistent regression (https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300).",
+    "Inspect the 71 commits between the last pass and first fail for any NPU/MoE-relevant change (https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a)."
+  ],
+  "summary": {
+    "problems": 1,
+    "covered": 1,
+    "test_problems": 1,
+    "failed_jobs": 1,
+    "target_run": 53163544834,
+    "workflow": "nightly-test-npu.yml",
+    "workflows": 1,
+    "runs": 1
+  },
+  "workflows": [
+    {
+      "path": ".github/workflows/nightly-test-npu.yml",
+      "api_name": "nightly-test-npu.yml",
+      "name": "Nightly Test (NPU)",
+      "kind": "nightly",
+      "runs": [
+        {
+          "id": 53163544834,
+          "workflow": "nightly-test-npu.yml",
+          "event": "schedule",
+          "branch": "main",
+          "head_sha": "fdcc10c123002d529252840d190e0f2f3b0f255a",
+          "created_at": "2027-01-01T16:08:11Z",
+          "conclusion": null,
+          "status": "in_progress",
+          "run_attempt": 1,
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/53163544834",
+          "kind": "nightly",
+          "failed_jobs": 1,
+          "excluded_jobs": 0,
+          "test_problems": 1
+        }
+      ],
+      "failed_jobs": 1,
+      "excluded_jobs": 0,
+      "test_problems": 1,
+      "infra_problems": 0
+    }
+  ],
+  "runs": [
+    {
+      "id": 53163544834,
+      "workflow": "nightly-test-npu.yml",
+      "event": "schedule",
+      "branch": "main",
+      "head_sha": "fdcc10c123002d529252840d190e0f2f3b0f255a",
+      "created_at": "2027-01-01T16:08:11Z",
+      "conclusion": null,
+      "status": "in_progress",
+      "run_attempt": 1,
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/53163544834",
+      "kind": "nightly",
+      "failed_jobs": 1,
+      "excluded_jobs": 0,
+      "test_problems": 1
+    }
+  ],
+  "problems": [
+    {
+      "id": "R885dfc45",
+      "title": "test_npu_moe_dense_tp_size.py::test_gsm8k GSM8K accuracy drops below 0.79 threshold",
+      "kind": "test",
+      "status": "new",
+      "notes_status": "First failure after 5 consecutive nightly passes.",
+      "confidence": "LOW",
+      "hypothesis": "The dense MoE TP-size test measured 0.785 accuracy against a 0.79 threshold; this may be run-to-run variance or a subtle numerical/parallelism regression, but no NPU-relevant change is identifiable from the provided evidence.",
+      "disconfirming": "The test passed in the previous 5 nightly runs, and the commits listed as touching failing code are CUDA/AMD/diffusion changes not exercising the Ascend NPU path.",
+      "triage": "Rerun the job to check reproducibility; if it recurs, compare per-rank outputs and inspect MoE expert-parallelism/numerics changes in the 71-commit range and whether the 0.79 threshold margin is marginal.",
+      "fix_note": null,
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "tests": [
+        {
+          "file": "test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_moe_dense_tp_size.py",
+          "function": "test_gsm8k",
+          "error": "AssertionError: np.float64(0.785) not greater than 0.79"
+        }
+      ],
+      "jobs": [
+        {
+          "id": 164629355300,
+          "name": "nightly-test-2-npu-a3 / nightly-test-2-npu-a3 (0)",
+          "url": "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300",
+          "hardware": "a3"
+        }
+      ],
+      "history": {
+        "last_pass_run": 52996685092,
+        "first_fail_run": 53163544834,
+        "occurrences": 1,
+        "compare_url": "https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a",
+        "total_commits": 71
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300",
+        "https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a",
+        "https://github.com/sgl-project/sglang/blob/fdcc10c123002d529252840d190e0f2f3b0f255a/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_moe_dense_tp_size.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52996685092"
+      ]
+    }
+  ],
+  "prs": [],
+  "board": {
+    "window": "report 2027-01-02",
+    "authors": []
+  },
+  "issue_comments": [],
+  "issue_comments_meta": {
+    "total": 0,
+    "included": 0,
+    "excluded_bot": 0,
+    "excluded_bot_logins": [],
+    "issue_number": 6,
+    "include_bots": false
+  },
+  "validation": {
+    "errors": [],
+    "warnings": [],
+    "downgraded": [],
+    "dropped": [],
+    "timeline": [],
+    "later_candidates": []
+  },
+  "generated_by": "npu-ci-bot phase3 (read-only facts; OpenCode notes; code validation)"
+}
