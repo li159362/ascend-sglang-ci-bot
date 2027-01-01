@@ -1,27 +1,28 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2027-01-02",
-  "generated_at": "2027-01-01T21:05:19Z",
+  "generated_at": "2027-01-01T21:17:20Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 6,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/6",
     "state": "open",
-    "updated_at": "2027-01-01T21:05:18Z"
+    "updated_at": "2027-01-01T21:17:19Z"
   },
-  "status": "YELLOW",
+  "status": "RED",
   "tldr": [
-    "One NPU accuracy test failed just below its threshold and one self-hosted runner job failed during custom container setup."
+    "Four tests first failed in run 52134850847 after passing in run 51972598113: Kimi K3 decode-prefix performance, EPLB Qwen3 GSM8K accuracy, Kimi K3 GPQA script failure, and DeepSeek V4 Pro GPQA accuracy."
   ],
   "ask": [
-    "Rerun the failed nightly test job to see whether test_gsm8k reproduces below 0.79: https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300",
-    "Check the A3 runner and container runtime for the multimodal-gen-test-4-npu-a3 setup failure: https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048"
+    "Inspect the four failed job logs in run 52134850847 to confirm whether the multi-node failures are setup/serving issues or real test regressions.",
+    "Rerun the failed jobs to distinguish transient multi-node variance from reproducible failures.",
+    "Review NPU-relevant changes in the 101-commit range between 5e7e60ed1a and 699b344fc7, since all four tests passed in the previous run."
   ],
   "summary": {
-    "problems": 2,
-    "covered": 2,
-    "test_problems": 1,
-    "failed_jobs": 2,
+    "problems": 3,
+    "covered": 1,
+    "test_problems": 2,
+    "failed_jobs": 3,
     "target_run": 53192740104,
     "workflow": "nightly-test-npu.yml, nightly-pr-test-npu.yml",
     "workflows": 2,
@@ -46,14 +47,14 @@
           "run_attempt": 1,
           "html_url": "https://github.com/sgl-project/sglang/actions/runs/53163544834",
           "kind": "nightly",
-          "failed_jobs": 1,
+          "failed_jobs": 2,
           "excluded_jobs": 0,
-          "test_problems": 1
+          "test_problems": 2
         }
       ],
-      "failed_jobs": 1,
+      "failed_jobs": 2,
       "excluded_jobs": 0,
-      "test_problems": 1,
+      "test_problems": 2,
       "infra_problems": 0
     },
     {
@@ -98,9 +99,9 @@
       "run_attempt": 1,
       "html_url": "https://github.com/sgl-project/sglang/actions/runs/53163544834",
       "kind": "nightly",
-      "failed_jobs": 1,
+      "failed_jobs": 2,
       "excluded_jobs": 0,
-      "test_problems": 1
+      "test_problems": 2
     },
     {
       "id": 53192740104,
@@ -121,15 +122,58 @@
   ],
   "problems": [
     {
+      "id": "R1376c7c3",
+      "title": "test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py",
+      "kind": "test",
+      "status": "continuing",
+      "notes_status": null,
+      "confidence": null,
+      "hypothesis": null,
+      "disconfirming": null,
+      "triage": null,
+      "fix_note": null,
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "tests": [
+        {
+          "file": "test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py",
+          "function": null,
+          "error": "script/test failed (exit code 1); no test function parsed"
+        }
+      ],
+      "jobs": [
+        {
+          "id": 164736532929,
+          "name": "multi-node-poc-accuracy-even-day (glm_5_3_w8a8_1p1d_32p_pcp_gpqa, 2, 2, 1, test/registered/npu/ac... / glm_5_3_w8a8_1p1d_32p_pcp_gpqa",
+          "url": "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164736532929",
+          "hardware": "a3"
+        }
+      ],
+      "history": {
+        "last_pass_run": 52134850847,
+        "first_fail_run": 52560165198,
+        "occurrences": 2,
+        "compare_url": "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...3790cd2c354c7076b1607ba96a41ac9dc57f7c99",
+        "total_commits": 244
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164736532929",
+        "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...3790cd2c354c7076b1607ba96a41ac9dc57f7c99",
+        "https://github.com/sgl-project/sglang/blob/3790cd2c354c7076b1607ba96a41ac9dc57f7c99/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52134850847"
+      ]
+    },
+    {
       "id": "R885dfc45",
-      "title": "test_gsm8k accuracy on MoE dense TP size falls slightly below the 0.79 threshold",
+      "title": "test_npu_moe_dense_tp_size.py::test_gsm8k",
       "kind": "test",
       "status": "new",
-      "notes_status": "First failure after five consecutive passing nightly runs.",
+      "notes_status": null,
       "confidence": "LOW",
-      "hypothesis": "The test scored 0.785 over 200 examples, one question short of the 0.79 threshold, after passing the previous five nightly runs; the available commit range does not tie the drop to a specific code change.",
-      "disconfirming": "The test passed in the preceding five runs, and a one-question shortfall can reflect sampling variance; no repeated-run or seed evidence is available.",
-      "triage": "Rerun the job to check reproducibility; if it repeats, compare the model output and evaluation setup against the last passing run 52996685092.",
+      "hypothesis": "No commit in the 71-commit range between the last pass and first fail changes the code path exercised by this test (DeepSeek-Coder-V2-Lite with the ascend attention backend, ascend_ops MoE dispatcher, EPLB and moe-dense-tp-size=1). The result 0.785 (157/200) is one GSM8K question below the 0.79 assertion, consistent with a borderline accuracy threshold or run-to-run variance rather than a verified regression.",
+      "disconfirming": "Five consecutive prior runs passed, so a low-frequency deterministic or environment-dependent regression cannot be ruled out from static inspection alone.",
+      "triage": "Rerun the failing test/job to check reproducibility and record the score. If it recurs, compare score distributions across runs and inspect whether the 0.79 threshold/sample size (200, 5-shot, greedy) gives enough tolerance; evaluate whether EPLB rebalancing or EP all-to-all reduction order changes a few completions. If the failure becomes persistent, capture server logs and compare against the last-passing commit to isolate environment or dependency differences.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -158,23 +202,22 @@
       },
       "evidence": [
         "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300",
-        "https://github.com/sgl-project/sglang/actions/runs/53163544834",
+        "https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a",
         "https://github.com/sgl-project/sglang/blob/fdcc10c123002d529252840d190e0f2f3b0f255a/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_moe_dense_tp_size.py",
         "https://github.com/sgl-project/sglang/actions/runs/52996685092",
-        "https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a",
         "https://github.com/sgl-project/sglang/pull/59367"
       ]
     },
     {
       "id": "Rdb96b59f",
-      "title": "multimodal-gen-test-4-npu-a3 job fails in custom container setup",
+      "title": "multimodal-gen-test-4-npu-a3 — ##[error]Executing the custom container implementation failed. Please contact yo",
       "kind": "infra",
       "status": "new",
-      "notes_status": "First seen today.",
-      "confidence": "LOW",
-      "hypothesis": "The job failed in the custom container setup step before any test ran, with the self-hosted runner error reporting that the custom container implementation failed; this points to a runner or container runtime problem rather than a test or code regression.",
-      "disconfirming": "No runner diagnostics or container details are included, so a transient self-hosted runner issue cannot be confirmed.",
-      "triage": "Ask the self-hosted runner administrator to inspect the container runtime and runner logs for this job, then rerun the job on a healthy A3 runner.",
+      "notes_status": null,
+      "confidence": null,
+      "hypothesis": null,
+      "disconfirming": null,
+      "triage": null,
       "fix_note": null,
       "workflows": [
         "nightly-pr-test-npu.yml"
@@ -202,8 +245,7 @@
         "total_commits": null
       },
       "evidence": [
-        "https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048",
-        "https://github.com/sgl-project/sglang/actions/runs/53192740104"
+        "https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048"
       ]
     }
   ],
@@ -225,7 +267,12 @@
     "errors": [],
     "warnings": [],
     "downgraded": [],
-    "dropped": [],
+    "dropped": [
+      "unknown problem key R26166e8d",
+      "unknown problem key R6b87cc72",
+      "unknown problem key R9bfccee5",
+      "unknown problem key Rcd40d610"
+    ],
     "timeline": [],
     "later_candidates": []
   },
