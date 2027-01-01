@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2027-01-01T21:13:57Z",
+  "updated_at": "2027-01-01T22:12:51Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -726,11 +726,57 @@
         },
         "Rdb96b59f": {
           "signature": "e5ff1723f4e6a9d05368a65b844663e3205824a8563df89cf543da5e0ed02bd8",
-          "status": "failed",
-          "candidates": [],
-          "error": "deep OpenCode job failed or timed out (see job logs)",
-          "completed_at": "2027-01-01T21:13:57Z",
-          "run_id": "53199646822"
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "Rdb96b59f",
+              "triage": "Rerun the job and, if the failure repeats, check the self-hosted runner/container health and the pip index configuration used for `triton==3.6.0` resolution on that runner. No test-level failure exists to investigate because Run test was skipped.",
+              "notes": "No test function ran; Install dependencies failed and all test steps were skipped. No merged PR can be isolated without a last-passing run, so no suspect or fix is proposed.",
+              "hypothesis": {
+                "confidence": "LOW",
+                "text": "The job failed during the Install dependencies step before any test ran, when `pip install triton-ascend==3.6.0.post3` could not resolve its `triton==3.6.0` dependency, alongside the runner annotation about the custom container implementation failing. This points to a self-hosted runner/container or transient package-index issue rather than a test or code regression.",
+                "disconfirming": "No last-passing run was recorded, so the timeline cannot isolate a triggering change; the triton-ascend pin has been unchanged since PR #59076 and a compatible `triton==3.6.0` cp312 aarch64 wheel is available on PyPI."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048",
+                "https://github.com/sgl-project/sglang/blob/6e3d27b1ddb1dcc17c31452563088231b30d7a73/scripts/ci/npu/npu_ci_install_dependency.sh#L87",
+                "https://github.com/sgl-project/sglang/blob/6e3d27b1ddb1dcc17c31452563088231b30d7a73/.github/workflows/_npu-pr-test-stage.yml#L307"
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2027-01-01T22:12:51Z",
+          "run_id": "53206640302"
+        },
+        "R1376c7c3": {
+          "signature": "9af0c99629d63b0be45db92835dc0da5a87875d0bff137fa9d8b452a0f668540",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R1376c7c3",
+              "triage": "Retrieve the node_logs/metrics artifact for run 53163544834 and Kubernetes pod events for decode-0 and the prefill pods to confirm exit code -9/OOMKilled and identify the first process killed. Measure per-rank HBM during PCP prefill (mem-fraction-static, max-prefill-tokens, chunked-prefill-size, CP/HCCL and MoE buffers) as requested in #63213. If logs show a Python or NPU runtime stack, scope a suspect from that; otherwise treat the run as an OOM/pod failure and rerun with archived logs. Review open #63439 for interleaved-PCP MegaMoE prefill buffer sizing, noting it currently gates on prefill=fused_op and arch35 while this case uses prefill=alltoallv on a3.",
+              "notes": "Checked the test file across 699b344fc7..3790cd2c35: it is unchanged in the range (only the GLM-5.3-Flash 16P GPQA test changed). Today's checkout includes merged #63388 timeout widening, yet the job still aborts on container restarts, confirming timeout widening did not address the failure. Sibling GLM-5.3 32P perf and GLM-5.3 32P DCP GPQA runs succeeded, so this is not a general GLM-5.3 load failure. No merged PR in the compare range can be tied to the restart without a crash log; no suspect is proposed.",
+              "hypothesis": {
+                "confidence": "MEDIUM",
+                "text": "The failure is best explained by the recurring pod-kill/memory-pressure issue on this PCP accuracy deployment documented in https://github.com/sgl-project/sglang/issues/63213: the test aborts before completion because a sglang container restarts twice. The prior failure's logs in #63213 show the prefill process exited with code -9 (SIGKILL) after NPUCachingAllocator allocation warnings, pointing to prefill HBM exhaustion under the PCP layout rather than a test assertion.",
+                "disconfirming": "Today's failed container is sglang-decode-0, whereas #63213 reported a prefill-1 SIGKILL, and the current job's pod/previous-container logs and exit code are not available in the evidence pack; OOM on today's run is therefore not directly proven. The merged timeout-widening PR #63388 is already in today's checkout and did not prevent the restart, so connect/exec timeout is not the cause."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164736532929",
+                "https://github.com/sgl-project/sglang/actions/runs/52560165198/job/162813294073",
+                "https://github.com/sgl-project/sglang/issues/63213",
+                "https://github.com/sgl-project/sglang/pull/63388",
+                "https://github.com/sgl-project/sglang/pull/63439",
+                "https://github.com/sgl-project/sglang/blob/3790cd2c354c7076b1607ba96a41ac9dc57f7c99/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py",
+                "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...3790cd2c354c7076b1607ba96a41ac9dc57f7c99"
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2027-01-01T22:12:51Z",
+          "run_id": "53206640302"
         }
       }
     }
