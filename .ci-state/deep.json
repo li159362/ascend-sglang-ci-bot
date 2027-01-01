@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2026-12-31T09:18:58Z",
+  "updated_at": "2027-01-01T03:11:09Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -650,6 +650,48 @@
           "error": null,
           "completed_at": "2026-12-31T09:18:58Z",
           "run_id": "52936632151"
+        }
+      }
+    },
+    "2027-01-01": {
+      "problems": {
+        "R26166e8d": {
+          "signature": "225c994a7a74569c08511f4605568566d58a75b76f4a203378acad0cac614386",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R26166e8d",
+              "triage": "Compare TPOT and accepted-draft length from this job log against runs before #53224; if logs are unavailable, rerun once to measure variance. Test the same case with and without the standalone static accept path under attention DP. Note that Kimi-K3 32P multi-node mix suites were temporarily disabled in #62322 and re-enabled in #63085.",
+              "notes": "There is no last-pass run in the supplied facts, so the regression window starts at the first observed failure. Checked #55067 (Kimi-K3 KDA DWDP prefill; the test does not enable dense DWDP), #60182 (DeepSeek V4.1 backend only), and #61879 (looped-layer execution; no loop configured for this model) and found them less directly connected. Later DSpark graph-replay fixes #62653 and #63375 were merged after the first failure and do not establish this TPOT gate as their target.",
+              "hypothesis": {
+                "confidence": "LOW",
+                "text": "Commit https://github.com/sgl-project/sglang/commit/15875e035f63387ba17d02f4787c601e7b837506 (PR #53224) enabled the standalone static DSpark accept epilogue under attention DP on NPU, changing the verify/accept path exercised by this test (DSPARK, attn-dp-size=4, SGLANG_RAGGED_VERIFY_MODE=static) and is the strongest timeline-consistent candidate for the TPOT miss (31.6 ms vs the 31.0 ms gate).",
+                "disconfirming": "No last-passing run is present in the facts, so a pre-#53224 passing baseline cannot be verified; the commit is an accept-path optimization that could also reduce latency, and a ~1.6 ms miss may instead be noise or baseline drift."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/52996685092/job/164336906085",
+                "https://github.com/sgl-project/sglang/actions/runs/51972598113",
+                "https://github.com/sgl-project/sglang/commit/15875e035f63387ba17d02f4787c601e7b837506",
+                "https://github.com/sgl-project/sglang/pull/53224",
+                "https://github.com/sgl-project/sglang/blob/5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1k_decode_prefix.py"
+              ],
+              "suspects": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 53224,
+                  "sha": "15875e035f63387ba17d02f4787c601e7b837506",
+                  "confidence": "LOW",
+                  "evidence": "This PR makes NPU static DSpark verify use a standalone accept epilogue and marks it fold-eligible even when attention DP is enabled. The failing test runs DSPARK with attn-dp-size=4 and SGLANG_RAGGED_VERIFY_MODE=static, so its decode accept path changes with this commit, and the first observed failure follows it by hours.",
+                  "first_fail_sha": "5e7e60ed1ad2eb6bd01f959ffd6b85239544dac3",
+                  "related_prs": []
+                }
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2027-01-01T03:11:09Z",
+          "run_id": "53079672440"
         }
       }
     }
