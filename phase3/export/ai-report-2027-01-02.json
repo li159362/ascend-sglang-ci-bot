@@ -1,24 +1,25 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2027-01-02",
-  "generated_at": "2027-01-02T01:03:21Z",
+  "generated_at": "2027-01-02T01:18:52Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 6,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/6",
     "state": "open",
-    "updated_at": "2027-01-02T01:03:20Z"
+    "updated_at": "2027-01-02T01:18:51Z"
   },
-  "status": "RED",
+  "status": "YELLOW",
   "tldr": [
-    "A new gsm8k accuracy assertion failed just below threshold, and a new PR-workflow job failed during custom container startup.",
-    "The multi-node glm 5.3 accuracy job failed again after continuing issues.",
-    "The kimi k3 performance test failed again after two recorded passes."
+    "Three A3 jobs failed in nightly-test-npu.yml run 53163544834 (GLM-5.3 accuracy continuing, Kimi-K3 prefill returned, MoE dense GSM8K new) and one A3 job failed on container startup in nightly-pr-test-npu.yml run 53192740104.",
+    "GLM-5.3 W8A8 32P PCP GPQA has failed twice since 2026-12-28 without a parsed test function: https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164736532929",
+    "Kimi-K3 W4A8 32P prefill test failed again with a generic FAILED result after passing the prior night: https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164809860473",
+    "test_gsm8k scored 0.785 against the 0.79 threshold for the first time after five passes: https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300"
   ],
   "ask": [
-    "Inspect the new gsm8k accuracy failure and rerun to separate variance from regression: https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300",
-    "Check the multimodal-gen container startup failure on the self-hosted A3 runner: https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048",
-    "Open the glm 5.3 and kimi k3 job logs to capture the actual first errors: https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164736532929 and https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164809860473"
+    "Inspect the job logs for the GLM-5.3 accuracy failure and the GSM8K accuracy assertion, then rerun both on clean A3 nodes: https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164736532929 and https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300",
+    "Recover the Kimi-K3 pod or artifact log to identify the failed metric before bisecting the 71-commit range: https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164809860473",
+    "Have the self-hosted A3 runner administrator check container startup for multimodal-gen-test-4-npu-a3 and rerun after repair: https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048"
   ],
   "summary": {
     "problems": 4,
@@ -125,14 +126,14 @@
   "problems": [
     {
       "id": "R1376c7c3",
-      "title": "Multi-node glm 5.3 accuracy script fails before a test function is parsed",
+      "title": "GLM-5.3 W8A8 32P PCP GPQA accuracy test fails before a test function is parsed",
       "kind": "test",
       "status": "continuing",
-      "notes_status": "Continuing; failures recorded in 2 runs, with unknown runs between them.",
+      "notes_status": "Continuing: failed again today with 2 known failures since 2026-12-28; intervening runs had no matching job.",
       "confidence": "LOW",
-      "hypothesis": "The script/test step exited with code 1 and no test function was parsed, so the failure occurred before or outside a parsable test function. The job log is not quoted, so the underlying cause is not established.",
-      "disconfirming": "The recorded history includes unknown runs and a pass before the failures, so this may be intermittent or environment-dependent rather than a consistent code regression.",
-      "triage": "Open the job log to find the first error before pytest parsing, compare the test and launch script against the last passing run, and check whether both failing runs share the same startup error.",
+      "hypothesis": "The job failed with `script/test failed (exit code 1); no test function parsed`, so the failure occurred in the script or launch path before a test function result was produced; the 244-commit range from last pass to first fail contains many unrelated NVIDIA, AMD, and refactor commits and no verified NPU change matching this test.",
+      "disconfirming": "The quoted evidence does not include the job log detail showing which command exited 1, and intervening nights had no matching job, so determinism and the actual failing stage are unconfirmed.",
+      "triage": "Open job 164736532929 to locate the script or launch step that exited 1, verify the test file at commit 3790cd2c35, and rerun on a clean A3 node; bisect the 244-commit range only if it reproduces.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -172,14 +173,14 @@
     },
     {
       "id": "R78b74b3a",
-      "title": "Multi-node kimi k3 w4a8 performance test reports FAILED",
+      "title": "Kimi-K3 W4A8 32P 128K-in/1-out prefill performance test fails",
       "kind": "test",
       "status": "back",
-      "notes_status": "Back after two passes; first failure in this run after 71 commits.",
+      "notes_status": "Returned: failed today after passing on 2026-12-31 and 2026-12-30; also failed on 2026-12-28.",
       "confidence": "LOW",
-      "hypothesis": "The performance test reported FAILED after passing the previous two recorded runs. The specific metric, threshold, or error line is not quoted, so the cause cannot be identified from the supplied evidence.",
-      "disconfirming": "An earlier recorded failure followed by passes suggests the test may be sensitive to run conditions rather than a deterministic regression in the commit range.",
-      "triage": "Open the job log to capture the exact failed metric or assertion, compare it with the last passing run, and if deterministic bisect the 71-commit range.",
+      "hypothesis": "No in-range code change can be linked to this failure: the job reports only the generic `The test result was FAILED!` with no failed metric or assertion shown, and the test passed on the two prior nights while showing the same generic failure previously, which points to an intermittent performance or environment failure.",
+      "disconfirming": "The exact failing assertion and job artifact are not in the evidence, and the test passed on the two preceding nights, so a transient node or performance issue is as plausible as a regression in the 71-commit range.",
+      "triage": "Download the pod or artifact logs for job 164809860473 to recover the exact failed metric and compare with passing run 52996685092; if logs are clean or the margin is near a threshold, rerun on a clean 4-node A3 allocation and bisect only if it reproduces.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -210,19 +211,20 @@
         "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164809860473",
         "https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a",
         "https://github.com/sgl-project/sglang/blob/fdcc10c123002d529252840d190e0f2f3b0f255a/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1_prefill.py",
-        "https://github.com/sgl-project/sglang/actions/runs/52996685092"
+        "https://github.com/sgl-project/sglang/actions/runs/52996685092",
+        "https://github.com/sgl-project/sglang/blob/fdcc10c123002d529252840d190e0f2f3b0f255a/python/sglang/test/ascend/e2e/test_npu_performance_utils.py"
       ]
     },
     {
       "id": "R885dfc45",
-      "title": "gsm8k accuracy in moe dense TP size test falls slightly below threshold",
+      "title": "test_gsm8k accuracy 0.785 below the 0.79 threshold in MoE dense TP-size test",
       "kind": "test",
       "status": "new",
-      "notes_status": "New; first recorded failure after five passes.",
+      "notes_status": "First seen today: passed the previous five nightly runs.",
       "confidence": "LOW",
-      "hypothesis": "The test measured gsm8k accuracy 0.785 against a 0.79 threshold after five recorded passes. The narrow miss could be run-to-run variance or a regression in the 71-commit range, but no specific change is identified.",
-      "disconfirming": "Five consecutive passes before this failure and the small 0.005 gap below threshold leave run variance or threshold sensitivity as plausible alternatives to a code regression.",
-      "triage": "Inspect the full job log for accuracy details, suggest a rerun to check reproducibility, and if it repeats review commits in the range touching model or parallel-strategy behavior.",
+      "hypothesis": "Test test_gsm8k scored 0.785 against the 0.79 threshold, only 0.005 below, after five consecutive nightly passes; no obvious NPU MoE or expert-parallelism change appears in the visible 71-commit range, so this may be a small accuracy fluctuation or a subtle regression that needs reproduction.",
+      "disconfirming": "It passed five consecutive nights and missed by only 0.005, so a one-off evaluation fluctuation is plausible; the full 71-commit list beyond the sample was not provided, so an in-range cause cannot be excluded.",
+      "triage": "Rerun test_gsm8k on a clean A3 node and capture its per-sample evaluation output to check reproducibility; if it reproduces, bisect the 8a5cc3c8d9...fdcc10c123 range and review the 0.79 threshold against historical scores.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -259,14 +261,14 @@
     },
     {
       "id": "Rdb96b59f",
-      "title": "Multimodal-gen PR test job fails during custom container startup",
+      "title": "multimodal-gen-test-4-npu-a3 fails to start custom container on the A3 runner",
       "kind": "infra",
       "status": "new",
-      "notes_status": "New; one container startup failure in the PR workflow.",
+      "notes_status": "First seen today in nightly-pr-test-npu.yml; no test ran.",
       "confidence": "HIGH",
-      "hypothesis": "The job failed before any test ran because the self-hosted runner reported that executing the custom container implementation failed. This points to runner or container infrastructure rather than repository test code.",
-      "disconfirming": "Only one occurrence is recorded, and no runner-side log is quoted to distinguish image pull failure, container runtime failure, or host resource issues.",
-      "triage": "Inspect the self-hosted A3 runner and container runtime logs for this job, verify image availability and host resources, and rerun the job once the runner issue is addressed.",
+      "hypothesis": "The job failed at runner or container setup with `Executing the custom container implementation failed`, before any test ran, so this is a self-hosted A3 runner or container-runtime failure rather than a test failure.",
+      "disconfirming": "The underlying container error details such as image pull, runtime, or host configuration are not included, so the exact runner-side cause remains unknown.",
+      "triage": "Inspect the self-hosted A3 runner and container-runtime logs for job 164723976048 with the runner administrator, fix the host or container setup, then rerun the job on a healthy runner.",
       "fix_note": null,
       "workflows": [
         "nightly-pr-test-npu.yml"
