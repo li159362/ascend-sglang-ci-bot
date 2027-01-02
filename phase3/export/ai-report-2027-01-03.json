@@ -1,26 +1,29 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2027-01-03",
-  "generated_at": "2027-01-02T17:44:10Z",
+  "generated_at": "2027-01-02T18:17:14Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 7,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/7",
     "state": "open",
-    "updated_at": "2027-01-02T17:44:09Z"
+    "updated_at": "2027-01-02T18:17:13Z"
   },
-  "status": "YELLOW",
+  "status": "RED",
   "tldr": [
-    "nightly-test-8-npu-a3 first failed on scheduled main: Qwen3-30B-A3B-w8a8 GSM8K accuracy below the 0.86 threshold (0.85, retry 0.82).",
-    "Rerun the job to distinguish flaky accuracy variance from a regression in the 101-commit range."
+    "The in-progress nightly run 53322234003 has 4 failed jobs and 5 failing tests: four Qwen3.6-27B-w8a8 performance/accuracy failures and one recurring EPLB accuracy miss.",
+    "Four Qwen3.6-27B-w8a8 tests failed in the same run and commit range, suggesting one shared regression rather than four independent breaks.",
+    "The EPLB Qwen3-30B-A3B-w8a8 accuracy miss repeats a failure from run 52788140362 after two passing nights.",
+    "The source run is still in progress, so additional failures may appear."
   ],
   "ask": [
-    "Rerun nightly-test-8-npu-a3 at commit 699b344fc7 to see whether the GSM8K accuracy dip reproduces.",
-    "Inspect the 101 commits between 5e7e60ed1a and 699b344fc7 for NPU/MoE/EPLB or evaluation changes."
+    "Review the 74-commit range fdcc10c123...e55e8c6865 for Qwen3.6/NPU quantization or speculative-decoding changes (https://github.com/sgl-project/sglang/compare/fdcc10c123002d529252840d190e0f2f3b0f255a...e55e8c6865cb10ccfbe46444c37b1142bc28eee2).",
+    "Check the 2-NPU perf job logs and rerun the job to separate a shared Qwen3.6-w8a8 regression from runner variance (https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462378).",
+    "Compare the EPLB accuracy failure with run 52788140362 and rerun test_gsm8k (https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462102)."
   ],
   "summary": {
     "problems": 5,
-    "covered": 2,
+    "covered": 5,
     "test_problems": 5,
     "failed_jobs": 4,
     "target_run": 53322234003,
@@ -79,14 +82,14 @@
   "problems": [
     {
       "id": "R5e2b2334",
-      "title": "test_npu_qwen3_6_27b_w8a8_1p_in3k5_out1k5_50ms_gpqa.py::test_accuracy",
+      "title": "Qwen3.6-27B-w8a8 GPQA accuracy fails: speculative accept rate drops to 0.004",
       "kind": "test",
       "status": "new",
-      "notes_status": null,
-      "confidence": "HIGH",
-      "hypothesis": "https://github.com/sgl-project/sglang/pull/28196 (commit df050a1f84) clears the inherited modelslim quantization from the Qwen3.6-27B-w8a8 NEXTN draft: the draft ModelConfig sees no quantization config because modelslim description lookup is skipped for drafts, while the checkpoint's mtp.* tensors are W8A8_DYNAMIC, so the draft loads in BF16 with quantized weights and its acceptance rate collapses to 0.004.",
-      "disconfirming": "The current job log only reports the accept-rate assertion and does not include the draft startup quantization line; no single commit in the range other than df050a1f84 explains a Qwen3.6 NPU MTP quantization change, and no fix PR was found in the checked refs.",
-      "triage": "Check this job's server log for the 'Draft model has no quantization config ... not inheriting' message and confirm the draft MTP loads in BF16. Test the same command with --speculative-draft-model-quantization modelslim, or narrow/revert df050a1f84 so ModelSlim quant_model_description entries are consulted for draft MTP layers before clearing inherited quantization, then rerun this job and compare speculative acceptance and GPQA progress.",
+      "notes_status": "First seen today in the in-progress run 53322234003.",
+      "confidence": "LOW",
+      "hypothesis": "Speculative accept rate fell to 0.004 on the Qwen3.6-27B-w8a8 path in the first run after last pass, and the same run shows Qwen3.6-w8a8 latency regressions; a change in the 74-commit range is plausible but not yet narrowed.",
+      "disconfirming": "No log line names a changed commit or draft configuration, and the run is still in progress with only one observation.",
+      "triage": "Open the failing job's server and draft logs to confirm the speculative-decoding configuration and acceptance figures, then inspect commits in the compare range touching Qwen3.6/NPU quantization or speculative decoding; rerun the accuracy job to check reproducibility.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -126,14 +129,14 @@
     },
     {
       "id": "R63c7402f",
-      "title": "test_npu_qwen3_6_27b_w8a8_1p_in64k_out1k_50ms.py::test_npu_qwen3_6_27b_2p_in64k_out1k_50ms",
+      "title": "Qwen3.6-27B-w8a8 2P 64k perf: 69.72 ms exceeds 51.0 ms",
       "kind": "test",
       "status": "new",
-      "notes_status": null,
-      "confidence": null,
-      "hypothesis": null,
-      "disconfirming": null,
-      "triage": null,
+      "notes_status": "First seen today; same job and commit range as the 1P Qwen3.6 latency failure.",
+      "confidence": "LOW",
+      "hypothesis": "The 2P 64k decode latency rose to 69.72 ms against the 51.0 ms limit in the first run after last pass, sharing a job and 74-commit range with the 1P Qwen3.6-w8a8 latency failure; a shared regression is plausible but unverified.",
+      "disconfirming": "The job log does not identify the changed commit or metric breakdown, and the run is still in progress with only one observation.",
+      "triage": "Compare this job's timing output with the last passing run and inspect commits in the compare range that touch Qwen3.6, NPU kernels, or quantization; rerun the perf job to distinguish a regression from runner variance.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -164,19 +167,23 @@
         "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462378",
         "https://github.com/sgl-project/sglang/compare/fdcc10c123002d529252840d190e0f2f3b0f255a...e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
         "https://github.com/sgl-project/sglang/blob/e55e8c6865cb10ccfbe46444c37b1142bc28eee2/test/registered/npu/performance/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_1p_in64k_out1k_50ms.py",
-        "https://github.com/sgl-project/sglang/actions/runs/53163544834"
+        "https://github.com/sgl-project/sglang/actions/runs/53163544834",
+        "https://github.com/sgl-project/sglang/pull/28196",
+        "https://github.com/sgl-project/sglang/commit/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+        "https://github.com/sgl-project/sglang/blob/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb/python/sglang/srt/configs/model_config.py",
+        "https://github.com/sgl-project/sglang/blob/e55e8c6865cb10ccfbe46444c37b1142bc28eee2/python/sglang/srt/models/qwen3_5_mtp.py"
       ]
     },
     {
       "id": "R6b87cc72",
-      "title": "test_npu_eplb_min_rebalancing_utilization_threshold.py::test_gsm8k",
+      "title": "EPLB Qwen3-30B-A3B-w8a8 GSM8K accuracy drops to 0.83 below 0.86",
       "kind": "test",
       "status": "back",
-      "notes_status": null,
-      "confidence": "MEDIUM",
-      "hypothesis": "The gsm8k accuracy dropped to 0.83 against a 0.86 threshold on Qwen3-30B-A3B-w8a8, but the same test failed earlier in run 52788140362, passed in the next two runs, and the 74-commit range contains no change to the test, Qwen3 MoE model, ModelSlim W8A8 quantization, or NPU EPLB code, so this looks like run-to-run accuracy variance rather than a code regression.",
-      "disconfirming": "The first failing commit e55e8c6865 changes shared configuration and argument plumbing, and the earlier failure may have had a different error, so a subtle regression in a shared path cannot be ruled out from the quoted evidence alone.",
-      "triage": "Rerun the failed job and inspect the full log for both classes running test_gsm8k, including EPLB rebalance timing and exact accuracy. Compare with the earlier failure in run 52788140362; if reproducible, check whether EPLB rebalancing during evaluation or 200-example gsm8k variance causes the drop before bisecting the shared arg/config changes.",
+      "notes_status": "Returned today after two passing nights; also failed in run 52788140362.",
+      "confidence": "LOW",
+      "hypothesis": "GSM8K accuracy on Qwen3-30B-A3B-w8a8 fell to 0.83 against the 0.86 threshold, repeating a failure seen in run 52788140362 with passes in between; intermittent accuracy variance is more likely than a new commit-level regression, but the logs do not settle it.",
+      "disconfirming": "Two failures in six nights could also indicate a persistent intermittent defect rather than noise, and the current run is still in progress.",
+      "triage": "Compare accuracy samples and EPLB rebalancing logs from this job with the previous failure run 52788140362 and a passing run, and rerun test_gsm8k to measure how often it lands below 0.86.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -213,14 +220,14 @@
     },
     {
       "id": "R91f65b25",
-      "title": "test_npu_qwen3_6_27b_w8a8_1p_in3k5_out1k5_50ms.py::test_npu_qwen3_6_27b_1p_in3k5_out1k5_50ms",
+      "title": "Qwen3.6-27B-w8a8 1P 3k5/1k5 perf: 98.52 ms exceeds 51.0 ms",
       "kind": "test",
       "status": "new",
-      "notes_status": null,
-      "confidence": null,
-      "hypothesis": null,
-      "disconfirming": null,
-      "triage": null,
+      "notes_status": "First seen today; shares failing job and commit range with the 2P 64k latency failure.",
+      "confidence": "LOW",
+      "hypothesis": "The 1P 3k5/1k5 decode latency rose to 98.52 ms against the 51.0 ms limit in the first run after last pass, sharing a job and 74-commit range with the 2P 64k latency failure; a shared regression is plausible but unverified.",
+      "disconfirming": "No metric breakdown or changed commit is present in the quoted evidence, and the run is still in progress with only one observation.",
+      "triage": "Compare this job's timing output with the last passing run and inspect commits in the compare range that touch Qwen3.6, NPU kernels, or quantization; rerun the perf job to distinguish a regression from runner variance.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -251,19 +258,24 @@
         "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462378",
         "https://github.com/sgl-project/sglang/compare/fdcc10c123002d529252840d190e0f2f3b0f255a...e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
         "https://github.com/sgl-project/sglang/blob/e55e8c6865cb10ccfbe46444c37b1142bc28eee2/test/registered/npu/performance/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_1p_in3k5_out1k5_50ms.py",
-        "https://github.com/sgl-project/sglang/actions/runs/53163544834"
+        "https://github.com/sgl-project/sglang/actions/runs/53163544834",
+        "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462403",
+        "https://github.com/sgl-project/sglang/pull/28196",
+        "https://github.com/sgl-project/sglang/commit/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+        "https://github.com/sgl-project/sglang/blob/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb/python/sglang/srt/configs/model_config.py",
+        "https://github.com/sgl-project/sglang/blob/e55e8c6865cb10ccfbe46444c37b1142bc28eee2/python/sglang/srt/models/qwen3_5_mtp.py"
       ]
     },
     {
       "id": "Rf4198dd6",
-      "title": "test_npu_qwen3_6_27b_w8a8_2p_in16k_out1k_50ms.py::test_npu_qwen3_6_27b_2p_in16k_out1k_50ms",
+      "title": "Qwen3.6-27B-w8a8 2P 16k perf: 87.16 ms exceeds 51.0 ms",
       "kind": "test",
       "status": "new",
-      "notes_status": null,
-      "confidence": null,
-      "hypothesis": null,
-      "disconfirming": null,
-      "triage": null,
+      "notes_status": "First seen today on the 4-NPU perf job; same model family and commit range as the other latency failures.",
+      "confidence": "LOW",
+      "hypothesis": "The 2P 16k decode latency rose to 87.16 ms against the 51.0 ms limit in the first run after last pass, in the same model family and commit range as three other Qwen3.6-w8a8 failures; a shared regression is plausible but unverified.",
+      "disconfirming": "The job log does not identify the changed commit or metric breakdown, and the run is still in progress with only one observation.",
+      "triage": "Compare this job's timing output with the last passing run and inspect commits in the compare range that touch Qwen3.6, NPU kernels, or quantization; rerun the perf job to distinguish a regression from runner variance.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -308,8 +320,42 @@
       "title": "[Fix] spec: Don't inherit target quantization for an unquantized EAGLE3/MTP draft",
       "author": "Sunt-ing",
       "state": "merged",
-      "confidence": "HIGH",
+      "confidence": "LOW",
       "evidence": "This test runs Qwen3.6-27B-w8a8 with --quantization modelslim and --speculative-algorithm NEXTN. The checkpoint's quant_model_description.json marks 21 mtp.* tensors W8A8_DYNAMIC; before this commit the draft inherited modelslim and _mtp_quant_config kept the draft quantized, while the new branch clears draft quantization because _find_quant_modelslim_config returns None for drafts, loading the MTP draft in BF16.",
+      "workflow": "nightly-test-npu.yml",
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "merged_at": "2027-01-02T01:13:38Z"
+    },
+    {
+      "problem_id": "R63c7402f",
+      "kind": "cause",
+      "repo": "sgl-project/sglang",
+      "number": 28196,
+      "url": "https://github.com/sgl-project/sglang/pull/28196",
+      "title": "[Fix] spec: Don't inherit target quantization for an unquantized EAGLE3/MTP draft",
+      "author": "Sunt-ing",
+      "state": "merged",
+      "confidence": "LOW",
+      "evidence": "This test runs Qwen3.6-27B-w8a8 with --quantization modelslim and --speculative-algorithm NEXTN; the checkpoint's quant_model_description.json marks 21 mtp.* tensors W8A8_DYNAMIC. Before this commit the draft inherited modelslim and _mtp_quant_config kept quantization, whereas the new branch clears self.quantization because modelslim description lookup is skipped for drafts, forcing the MTP layers to load in BF16.",
+      "workflow": "nightly-test-npu.yml",
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "merged_at": "2027-01-02T01:13:38Z"
+    },
+    {
+      "problem_id": "R91f65b25",
+      "kind": "cause",
+      "repo": "sgl-project/sglang",
+      "number": 28196,
+      "url": "https://github.com/sgl-project/sglang/pull/28196",
+      "title": "[Fix] spec: Don't inherit target quantization for an unquantized EAGLE3/MTP draft",
+      "author": "Sunt-ing",
+      "state": "merged",
+      "confidence": "LOW",
+      "evidence": "This test runs Qwen3.6-27B-w8a8 with --quantization modelslim and --speculative-algorithm NEXTN. The checkpoint's quant_model_description.json marks 21 mtp.* tensors W8A8_DYNAMIC; before this commit the draft inherited modelslim and _mtp_quant_config kept the draft quantized, while the new branch clears draft quantization because _find_quant_modelslim_config returns None for drafts, loading the MTP draft in BF16 and collapsing acceptance.",
       "workflow": "nightly-test-npu.yml",
       "workflows": [
         "nightly-test-npu.yml"
@@ -323,6 +369,16 @@
       {
         "author": "Sunt-ing",
         "causes": [
+          {
+            "number": 28196,
+            "title": "[Fix] spec: Don't inherit target quantization for an unquantized EAGLE3/MTP draft",
+            "url": "https://github.com/sgl-project/sglang/pull/28196"
+          },
+          {
+            "number": 28196,
+            "title": "[Fix] spec: Don't inherit target quantization for an unquantized EAGLE3/MTP draft",
+            "url": "https://github.com/sgl-project/sglang/pull/28196"
+          },
           {
             "number": 28196,
             "title": "[Fix] spec: Don't inherit target quantization for an unquantized EAGLE3/MTP draft",
@@ -345,13 +401,37 @@
   "validation": {
     "errors": [],
     "warnings": [],
-    "downgraded": [],
-    "dropped": [
-      "unknown problem key P1"
+    "downgraded": [
+      "R5e2b2334: suspect confidence HIGH lowered to hypothesis LOW",
+      "R63c7402f: suspect confidence HIGH lowered to hypothesis LOW",
+      "R91f65b25: suspect confidence HIGH lowered to hypothesis LOW"
     ],
+    "dropped": [],
     "timeline": [
       {
         "problem_id": "R5e2b2334",
+        "pr": 28196,
+        "sha": "df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+        "status": "accepted",
+        "basis": "ancestor",
+        "reason": "commit df050a1f84 is an ancestor of first-fail commit e55e8c6865 and was not present at last-pass commit fdcc10c123",
+        "merged_at": "2027-01-02T01:13:38Z",
+        "first_fail_sha": "e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+        "last_pass_sha": "fdcc10c123002d529252840d190e0f2f3b0f255a"
+      },
+      {
+        "problem_id": "R63c7402f",
+        "pr": 28196,
+        "sha": "df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+        "status": "accepted",
+        "basis": "ancestor",
+        "reason": "commit df050a1f84 is an ancestor of first-fail commit e55e8c6865 and was not present at last-pass commit fdcc10c123",
+        "merged_at": "2027-01-02T01:13:38Z",
+        "first_fail_sha": "e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+        "last_pass_sha": "fdcc10c123002d529252840d190e0f2f3b0f255a"
+      },
+      {
+        "problem_id": "R91f65b25",
         "pr": 28196,
         "sha": "df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
         "status": "accepted",
