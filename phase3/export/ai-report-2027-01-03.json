@@ -1,0 +1,239 @@
+{
+  "schema_version": "ai-report-v1",
+  "date": "2027-01-03",
+  "generated_at": "2027-01-02T17:03:13Z",
+  "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
+  "issue": {
+    "number": 7,
+    "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/7",
+    "state": "open",
+    "updated_at": "2027-01-02T17:03:12Z"
+  },
+  "status": "YELLOW",
+  "tldr": [
+    "Two Qwen3.6 27B w8a8 tests failed for the first time after five passing nights: speculative decoding accept rate dropped to 0.004 and 2p latency rose to 87.16 vs the 51.0 limit.",
+    "Three A3 jobs failed in the still-running nightly run: one accuracy, one parallel-strategy accuracy, and one performance test.",
+    "The commit range from the last pass to first failure contains 74 commits, with no single culprit yet identified."
+  ],
+  "ask": [
+    "Rerun the three failed jobs once to separate transient/load noise from repeatable regressions (https://github.com/sgl-project/sglang/actions/runs/53322234003).",
+    "Inspect the speculative-decoding settings and draft-token acceptance logs for the Qwen3.6 27B GPQA test job (https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462403).",
+    "Compare the 2p Qwen3.6 27B latency job's request/throughput logs against the previous passing run (https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462409 and https://github.com/sgl-project/sglang/actions/runs/53163544834)."
+  ],
+  "summary": {
+    "problems": 3,
+    "covered": 3,
+    "test_problems": 3,
+    "failed_jobs": 3,
+    "target_run": 53322234003,
+    "workflow": "nightly-test-npu.yml",
+    "workflows": 1,
+    "runs": 1
+  },
+  "workflows": [
+    {
+      "path": ".github/workflows/nightly-test-npu.yml",
+      "api_name": "nightly-test-npu.yml",
+      "name": "Nightly Test (NPU)",
+      "kind": "nightly",
+      "runs": [
+        {
+          "id": 53322234003,
+          "workflow": "nightly-test-npu.yml",
+          "event": "schedule",
+          "branch": "main",
+          "head_sha": "e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+          "created_at": "2027-01-02T16:07:42Z",
+          "conclusion": null,
+          "status": "in_progress",
+          "run_attempt": 1,
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/53322234003",
+          "kind": "nightly",
+          "failed_jobs": 3,
+          "excluded_jobs": 0,
+          "test_problems": 3
+        }
+      ],
+      "failed_jobs": 3,
+      "excluded_jobs": 0,
+      "test_problems": 3,
+      "infra_problems": 0
+    }
+  ],
+  "runs": [
+    {
+      "id": 53322234003,
+      "workflow": "nightly-test-npu.yml",
+      "event": "schedule",
+      "branch": "main",
+      "head_sha": "e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+      "created_at": "2027-01-02T16:07:42Z",
+      "conclusion": null,
+      "status": "in_progress",
+      "run_attempt": 1,
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/53322234003",
+      "kind": "nightly",
+      "failed_jobs": 3,
+      "excluded_jobs": 0,
+      "test_problems": 3
+    }
+  ],
+  "problems": [
+    {
+      "id": "R5e2b2334",
+      "title": "Qwen3.6 27B w8a8 GPQA accuracy fails because speculative decoding accept rate drops to 0.004",
+      "kind": "test",
+      "status": "new",
+      "notes_status": "First failure after five passing nights; new in this run.",
+      "confidence": "LOW",
+      "hypothesis": "Speculative decoding draft tokens are almost entirely rejected (accept_rate=0.004, acc_length=1.012) for this Qwen3.6 27B w8a8 1p GPQA configuration, causing the accuracy evaluation to fall below the 0.2 threshold. There is not enough evidence to tie this to a specific change in the 74-commit range.",
+      "disconfirming": "The same test passed in the five previous nightly runs, and no code diff in the range has been linked to speculative decoding acceptance for this model configuration.",
+      "triage": "Rerun the job to check reproducibility, then compare the speculative-decoding configuration and draft/accepted-token metrics with the last passing run; if reproducible, bisect the 74-commit range focusing on speculative decoding changes.",
+      "fix_note": null,
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "tests": [
+        {
+          "file": "test/registered/npu/accuracy/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_1p_in3k5_out1k5_50ms_gpqa.py",
+          "function": "test_accuracy",
+          "error": "AssertionError: 0.0039525691699604515 not greater than or equal to 0.2 : Speculative decoding accept rate too low: accept_rate=0.004 (acc_length=1.012, speed=32.96 token/s) < 0.2 after 3 attempts. Draft tokens are mostly rejected, decoding is several times slower and this GPQA evaluation cannot finish within the time budget."
+        }
+      ],
+      "jobs": [
+        {
+          "id": 165133462403,
+          "name": "nightly-acc-test-2-npu-a3 / nightly-acc-test-2-npu-a3 (0)",
+          "url": "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462403",
+          "hardware": "a3"
+        }
+      ],
+      "history": {
+        "last_pass_run": 53163544834,
+        "first_fail_run": 53322234003,
+        "occurrences": 1,
+        "compare_url": "https://github.com/sgl-project/sglang/compare/fdcc10c123002d529252840d190e0f2f3b0f255a...e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+        "total_commits": 74
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462403",
+        "https://github.com/sgl-project/sglang/actions/runs/53322234003",
+        "https://github.com/sgl-project/sglang/actions/runs/53163544834",
+        "https://github.com/sgl-project/sglang/compare/fdcc10c123002d529252840d190e0f2f3b0f255a...e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+        "https://github.com/sgl-project/sglang/blob/e55e8c6865cb10ccfbe46444c37b1142bc28eee2/test/registered/npu/accuracy/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_1p_in3k5_out1k5_50ms_gpqa.py"
+      ]
+    },
+    {
+      "id": "R6b87cc72",
+      "title": "Qwen3-30B-A3B-w8a8 GSM8K accuracy is 0.83, below the 0.86 threshold",
+      "kind": "test",
+      "status": "back",
+      "notes_status": "Returned after a pass in the previous run; also failed an earlier run in the history.",
+      "confidence": "LOW",
+      "hypothesis": "The GSM8K accuracy on Qwen3-30B-A3B-w8a8 is intermittently landing just below the 0.86 threshold (0.82 previously, 0.83 now), which points to run-to-run accuracy variance around the threshold rather than a consistent regression. No specific code change has been linked.",
+      "disconfirming": "The test passed on the two most recent runs before this failure, including run 53163544834, and the failure magnitude is small (0.83 vs 0.86), consistent with flakiness.",
+      "triage": "Rerun the job and capture full evaluation logs; check whether EPLB rebalancing timing or seed controls the accuracy variance, and review whether the 0.86 threshold is stable across repeated runs.",
+      "fix_note": null,
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "tests": [
+        {
+          "file": "test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py",
+          "function": "test_gsm8k",
+          "error": "AssertionError: np.float64(0.83) not greater than or equal to 0.86 : Accuracy of /root/.cache/modelscope/hub/models/Qwen/Qwen3-30B-A3B-w8a8 is 0.83, is lower than 0.86"
+        }
+      ],
+      "jobs": [
+        {
+          "id": 165133462102,
+          "name": "nightly-test-8-npu-a3 / nightly-test-8-npu-a3 (0)",
+          "url": "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462102",
+          "hardware": "a3"
+        }
+      ],
+      "history": {
+        "last_pass_run": 53163544834,
+        "first_fail_run": 53322234003,
+        "occurrences": 1,
+        "compare_url": "https://github.com/sgl-project/sglang/compare/fdcc10c123002d529252840d190e0f2f3b0f255a...e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+        "total_commits": 74
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462102",
+        "https://github.com/sgl-project/sglang/actions/runs/53322234003",
+        "https://github.com/sgl-project/sglang/actions/runs/53163544834",
+        "https://github.com/sgl-project/sglang/actions/runs/52788140362",
+        "https://github.com/sgl-project/sglang/compare/fdcc10c123002d529252840d190e0f2f3b0f255a...e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+        "https://github.com/sgl-project/sglang/blob/e55e8c6865cb10ccfbe46444c37b1142bc28eee2/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_eplb_min_rebalancing_utilization_threshold.py"
+      ]
+    },
+    {
+      "id": "Rf4198dd6",
+      "title": "Qwen3.6 27B w8a8 2p 16k/1k latency is 87.16 against a 51.0 limit",
+      "kind": "test",
+      "status": "new",
+      "notes_status": "First failure after five passing nights; new in this run.",
+      "confidence": "LOW",
+      "hypothesis": "The measured latency for the Qwen3.6 27B w8a8 2p 16k/1k workload rose to 87.16, above the 51.0 limit, but the available evidence does not identify a specific cause or suspect change in the 74-commit range.",
+      "disconfirming": "The test passed in the five previous nightly runs, and no commit in the range has been tied to this workload's latency; a transient environment or load issue has not been ruled out.",
+      "triage": "Rerun the performance job to check reproducibility and compare its throughput/latency breakdown with the last passing run; if the regression repeats, bisect the 74-commit range and inspect performance-related changes touching this workload.",
+      "fix_note": null,
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "tests": [
+        {
+          "file": "test/registered/npu/performance/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_2p_in16k_out1k_50ms.py",
+          "function": "test_npu_qwen3_6_27b_2p_in16k_out1k_50ms",
+          "error": "AssertionError: 87.16 not less than or equal to 51.0"
+        }
+      ],
+      "jobs": [
+        {
+          "id": 165133462409,
+          "name": "nightly-perf-test-4-npu-a3 / nightly-perf-test-4-npu-a3 (0)",
+          "url": "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462409",
+          "hardware": "a3"
+        }
+      ],
+      "history": {
+        "last_pass_run": 53163544834,
+        "first_fail_run": 53322234003,
+        "occurrences": 1,
+        "compare_url": "https://github.com/sgl-project/sglang/compare/fdcc10c123002d529252840d190e0f2f3b0f255a...e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+        "total_commits": 74
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462409",
+        "https://github.com/sgl-project/sglang/actions/runs/53322234003",
+        "https://github.com/sgl-project/sglang/actions/runs/53163544834",
+        "https://github.com/sgl-project/sglang/compare/fdcc10c123002d529252840d190e0f2f3b0f255a...e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+        "https://github.com/sgl-project/sglang/blob/e55e8c6865cb10ccfbe46444c37b1142bc28eee2/test/registered/npu/performance/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_2p_in16k_out1k_50ms.py"
+      ]
+    }
+  ],
+  "prs": [],
+  "board": {
+    "window": "report 2027-01-03",
+    "authors": []
+  },
+  "issue_comments": [],
+  "issue_comments_meta": {
+    "total": 0,
+    "included": 0,
+    "excluded_bot": 0,
+    "excluded_bot_logins": [],
+    "issue_number": 7,
+    "include_bots": false
+  },
+  "validation": {
+    "errors": [],
+    "warnings": [],
+    "downgraded": [],
+    "dropped": [],
+    "timeline": [],
+    "later_candidates": []
+  },
+  "generated_by": "npu-ci-bot phase3 (read-only facts; OpenCode notes; code validation)"
+}
