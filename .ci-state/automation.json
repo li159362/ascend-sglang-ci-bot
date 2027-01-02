@@ -1,6 +1,6 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": "2027-01-02T16:00:59Z",
+  "updated_at": "2027-01-02T17:01:27Z",
   "days": {
     "2026-12-30": {
       "last_checked_at": "2026-12-30T15:00:57Z",
@@ -283,25 +283,46 @@
       "publish_stage": "fast"
     },
     "2027-01-03": {
-      "last_checked_at": "2027-01-02T16:00:59Z",
-      "last_checked_signature": "5edcc4e3a8a940b21a94def476e92eb124615f4fc96fb677ac256d899c118e2c",
-      "last_published_at": null,
-      "last_published_signature": null,
-      "last_evidence_at": null,
-      "last_evidence_signature": null,
-      "problem_signatures": {},
-      "runs": [],
-      "problems": [],
-      "partial": false,
-      "in_progress_runs": [],
-      "pending": {
-        "signature": "5edcc4e3a8a940b21a94def476e92eb124615f4fc96fb677ac256d899c118e2c",
-        "changed": false,
-        "reportable": false,
-        "deep_needed": [],
-        "dispatch_deep": false,
-        "reason": "no runs for day"
-      }
+      "last_checked_at": "2027-01-02T17:00:57Z",
+      "last_checked_signature": "e40d6f89c102a7cf3b5fb31f193869323cc76df25d910b7436dc03cdb2e4b952",
+      "last_published_at": "2027-01-02T17:01:27Z",
+      "last_published_signature": "e40d6f89c102a7cf3b5fb31f193869323cc76df25d910b7436dc03cdb2e4b952",
+      "last_evidence_at": "2027-01-02T17:01:27Z",
+      "last_evidence_signature": "e40d6f89c102a7cf3b5fb31f193869323cc76df25d910b7436dc03cdb2e4b952",
+      "problem_signatures": {
+        "R5e2b2334": "027ef7a7b6898c22a2f2fe9ab377496a62a497d03fb8a225139bb47e1b4e330c",
+        "R6b87cc72": "525556c9f29b5a349a70aff470caf56583e656d6873d4d7301f95236b1efe01f",
+        "Rf4198dd6": "b1e7f5d89781cba4e4850b9c5a0d01684b50a3e209b2b58fe450c706513a7bf0"
+      },
+      "runs": [
+        {
+          "id": 53322234003,
+          "workflow": "nightly-test-npu.yml",
+          "status": "in_progress",
+          "conclusion": null,
+          "head_sha": "e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/53322234003"
+        }
+      ],
+      "problems": [
+        "R5e2b2334",
+        "R6b87cc72",
+        "Rf4198dd6"
+      ],
+      "partial": true,
+      "in_progress_runs": [
+        53322234003
+      ],
+      "pending": null,
+      "evidence_meta": {
+        "stage": "evidence",
+        "mode": null,
+        "evidence_mode": null,
+        "fallback": false,
+        "deep_candidates_used": []
+      },
+      "deep_candidates_used": [],
+      "publish_stage": "fast"
     }
   }
 }
