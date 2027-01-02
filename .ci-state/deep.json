@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2027-01-02T17:18:07Z",
+  "updated_at": "2027-01-02T18:13:59Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -925,8 +925,93 @@
           "status": "failed",
           "candidates": [],
           "error": "deep OpenCode job failed or timed out (see job logs)",
-          "completed_at": "2027-01-02T17:18:07Z",
-          "run_id": "53329023997"
+          "completed_at": "2027-01-02T18:13:59Z",
+          "run_id": "53333976712"
+        },
+        "R63c7402f": {
+          "signature": "6e7a4ac393575f619fc65c09bdc6bf6adcef06ba562a6597e0842727f11fd38e",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R63c7402f",
+              "triage": "Check the failing job's startup log for \"Draft model has no quantization config in its checkpoint; not inheriting 'modelslim' from the target\" and confirm the draft MTP runs BF16. Reproduce with --speculative-draft-model-quantization modelslim to see whether TPOT returns near 51 ms. If confirmed, narrow df050a1f84 so embedded MTP drafts consult the target checkpoint's ModelSlim quant_model_description.json before clearing quantization, or only clear when every mtp.* entry is FLOAT; then rerun this job and compare TPOT and speculative acceptance length.",
+              "notes": "Checked all 74 commits between the last pass and first failure. The only other Ascend change (c04e2116eb) is scoped to DeepSeek-V4.1 dsv4 attention and does not affect Qwen3.5/Qwen3.6; the qwen3_5.py changes in range are gated to NVIDIA or AMD paths, and the test file and performance utilities are unchanged. No merged fix was found; open PR 55194 addresses only Quark draft header resolution, and PR 53777 predates and does not cover the ModelConfig inheritance clearing.",
+              "hypothesis": {
+                "confidence": "HIGH",
+                "text": "https://github.com/sgl-project/sglang/pull/28196 (commit df050a1f84) clears the inherited modelslim quantization on the Qwen3.6-27B-w8a8 MTP draft: the draft ModelConfig finds no quant config because _find_quant_modelslim_config returns None for drafts, while the checkpoint's mtp.* tensors are actually W8A8_DYNAMIC, so the draft loads unquantized and decode TPOT rises to 69.72 ms against the 51.0 ms limit.",
+                "disconfirming": "No failed-job log line confirms the draft startup message or the loaded draft dtype, and the ~37% TPOT increase could also be influenced by runner variance or another change in the 74-commit range, though no other commit touches this NPU Qwen3.6 decode path."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462378",
+                "https://github.com/sgl-project/sglang/actions/runs/53163544834",
+                "https://github.com/sgl-project/sglang/compare/fdcc10c123002d529252840d190e0f2f3b0f255a...e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+                "https://github.com/sgl-project/sglang/pull/28196",
+                "https://github.com/sgl-project/sglang/commit/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+                "https://github.com/sgl-project/sglang/blob/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb/python/sglang/srt/configs/model_config.py",
+                "https://github.com/sgl-project/sglang/blob/e55e8c6865cb10ccfbe46444c37b1142bc28eee2/python/sglang/srt/models/qwen3_5_mtp.py",
+                "https://github.com/sgl-project/sglang/blob/e55e8c6865cb10ccfbe46444c37b1142bc28eee2/test/registered/npu/performance/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_1p_in64k_out1k_50ms.py"
+              ],
+              "suspects": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 28196,
+                  "sha": "df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+                  "confidence": "HIGH",
+                  "evidence": "This test runs Qwen3.6-27B-w8a8 with --quantization modelslim and --speculative-algorithm NEXTN; the checkpoint's quant_model_description.json marks 21 mtp.* tensors W8A8_DYNAMIC. Before this commit the draft inherited modelslim and _mtp_quant_config kept quantization, whereas the new branch clears self.quantization because modelslim description lookup is skipped for drafts, forcing the MTP layers to load in BF16.",
+                  "last_pass_sha": "fdcc10c123002d529252840d190e0f2f3b0f255a",
+                  "first_fail_sha": "e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+                  "related_prs": []
+                }
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2027-01-02T18:13:59Z",
+          "run_id": "53333976712"
+        },
+        "R91f65b25": {
+          "signature": "dcf1a75af9983fcc1415c332f084a76cf99e49198daaf04f76213c26c6483a99",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R91f65b25",
+              "triage": "Check this job's server log for the 'Draft model has no quantization config ... not inheriting' message and confirm the draft MTP loads in BF16. Test the same command with --speculative-draft-model-quantization modelslim, or narrow/revert df050a1f84 so ModelSlim quant_model_description entries are consulted for draft MTP layers before clearing inherited quantization, then rerun this job and compare TPOT and speculative acceptance.",
+              "notes": "Checked all 74 commits in the passing-to-failing range. The Qwen3.5 model changes are CUDA/AMD-gated, c04e2116eb only affects DeepSeek-V4.1 Ascend attention, and the speculative hook change only validates argument combinations; df050a1f84 is the only change affecting Qwen3.6 NPU MTP draft quantization. The same run's GPQA accept-rate failure corroborates the collapsed speculative acceptance.",
+              "hypothesis": {
+                "confidence": "HIGH",
+                "text": "https://github.com/sgl-project/sglang/pull/28196 (commit https://github.com/sgl-project/sglang/commit/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb) clears the inherited modelslim quantization from the Qwen3.6-27B-w8a8 NEXTN draft: the draft ModelConfig sees no quantization config because modelslim description lookup is skipped for drafts, while the checkpoint's mtp.* tensors are W8A8_DYNAMIC, so the draft loads in BF16 with quantized weights, draft acceptance collapses, and decode TPOT rises to 98.52 ms against the 51.0 ms limit.",
+                "disconfirming": "The current job log only reports the TPOT assertion and does not include the draft startup quantization line; no single commit in the range other than df050a1f84 explains a Qwen3.6 NPU MTP quantization change, and no fix PR was found in the checked refs."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462378",
+                "https://github.com/sgl-project/sglang/actions/runs/53322234003/job/165133462403",
+                "https://github.com/sgl-project/sglang/compare/fdcc10c123002d529252840d190e0f2f3b0f255a...e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+                "https://github.com/sgl-project/sglang/blob/e55e8c6865cb10ccfbe46444c37b1142bc28eee2/test/registered/npu/performance/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_1p_in3k5_out1k5_50ms.py",
+                "https://github.com/sgl-project/sglang/actions/runs/53163544834",
+                "https://github.com/sgl-project/sglang/pull/28196",
+                "https://github.com/sgl-project/sglang/commit/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+                "https://github.com/sgl-project/sglang/blob/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb/python/sglang/srt/configs/model_config.py",
+                "https://github.com/sgl-project/sglang/blob/e55e8c6865cb10ccfbe46444c37b1142bc28eee2/python/sglang/srt/models/qwen3_5_mtp.py"
+              ],
+              "suspects": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 28196,
+                  "sha": "df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+                  "confidence": "HIGH",
+                  "evidence": "This test runs Qwen3.6-27B-w8a8 with --quantization modelslim and --speculative-algorithm NEXTN. The checkpoint's quant_model_description.json marks 21 mtp.* tensors W8A8_DYNAMIC; before this commit the draft inherited modelslim and _mtp_quant_config kept the draft quantized, while the new branch clears draft quantization because _find_quant_modelslim_config returns None for drafts, loading the MTP draft in BF16 and collapsing acceptance.",
+                  "last_pass_sha": "fdcc10c123002d529252840d190e0f2f3b0f255a",
+                  "first_fail_sha": "e55e8c6865cb10ccfbe46444c37b1142bc28eee2",
+                  "related_prs": []
+                }
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2027-01-02T18:13:59Z",
+          "run_id": "53333976712"
         }
       }
     }
