@@ -1,6 +1,6 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": "2027-01-02T17:42:46Z",
+  "updated_at": "2027-01-02T18:01:06Z",
   "days": {
     "2026-12-30": {
       "last_checked_at": "2026-12-30T15:00:57Z",
@@ -283,7 +283,7 @@
       "publish_stage": "fast"
     },
     "2027-01-03": {
-      "last_checked_at": "2027-01-02T17:42:14Z",
+      "last_checked_at": "2027-01-02T18:01:06Z",
       "last_checked_signature": "e2fa5c7f8bb6936b4ad31f4f98d3080a67801750ed23ffd6af7e27f764ae5e1c",
       "last_published_at": "2027-01-02T17:42:46Z",
       "last_published_signature": "e2fa5c7f8bb6936b4ad31f4f98d3080a67801750ed23ffd6af7e27f764ae5e1c",
@@ -317,7 +317,14 @@
       "in_progress_runs": [
         53322234003
       ],
-      "pending": null,
+      "pending": {
+        "signature": "e2fa5c7f8bb6936b4ad31f4f98d3080a67801750ed23ffd6af7e27f764ae5e1c",
+        "changed": false,
+        "reportable": true,
+        "deep_needed": [],
+        "dispatch_deep": false,
+        "reason": "unchanged"
+      },
       "evidence_meta": {
         "stage": "merged",
         "mode": null,
