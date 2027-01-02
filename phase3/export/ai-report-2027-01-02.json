@@ -1,36 +1,28 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2027-01-02",
-  "generated_at": "2027-01-02T02:05:01Z",
+  "generated_at": "2027-01-02T09:03:24Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 6,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/6",
     "state": "open",
-    "updated_at": "2027-01-02T02:05:00Z"
+    "updated_at": "2027-01-02T09:03:23Z"
   },
   "status": "RED",
   "tldr": [
-    "Three nightly NPU test failures (one continuing GLM-5.3 accuracy abort, one returning Kimi-K3 prefill performance failure, one new GSM8K accuracy miss) plus one PR-workflow container/dependency failure.",
-    "GLM-5.3 PCP GPQA needs pod and previous-container logs to confirm OOM or exit code -9.",
-    "Kimi-K3 prefill needs its metrics artifact or pod log to identify which threshold failed.",
-    "multimodal-gen container failure needs runner/container and dependency-install logs."
+    "Facts only: 5 failure problem(s) recorded; AI notes unavailable (evidence notes failed validation: priority words in notes: issue)."
   ],
-  "ask": [
-    "Collect pod events and previous-container logs from [the GLM-5.3 PCP GPQA job](https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164736532929) to confirm exit code -9/OOMKilled before changing code.",
-    "Download the metrics/pod logs from [the Kimi-K3 prefill job](https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164809860473) to identify whether TTFT or request_throughput missed.",
-    "Rerun [test_npu_moe_dense_tp_size.py::test_gsm8k](https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300) to check whether the 0.785 GSM8K score recurs.",
-    "Rerun [the multimodal-gen job](https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048) after checking the self-hosted runner/container and pip resolution for triton-ascend==3.6.0.post3."
-  ],
+  "ask": [],
   "summary": {
-    "problems": 4,
+    "problems": 5,
     "covered": 4,
-    "test_problems": 3,
-    "failed_jobs": 4,
+    "test_problems": 4,
+    "failed_jobs": 5,
     "target_run": 53163544834,
     "workflow": "nightly-test-npu.yml, nightly-pr-test-npu.yml",
     "workflows": 2,
-    "runs": 2
+    "runs": 3
   },
   "workflows": [
     {
@@ -82,11 +74,27 @@
           "failed_jobs": 1,
           "excluded_jobs": 5,
           "test_problems": 0
+        },
+        {
+          "id": 53270479662,
+          "workflow": "nightly-pr-test-npu.yml",
+          "event": "schedule",
+          "branch": "main",
+          "head_sha": "6226a1a5daf2edab2f2d220b956568ae2d411431",
+          "created_at": "2027-01-02T08:10:43Z",
+          "conclusion": "failure",
+          "status": "completed",
+          "run_attempt": 1,
+          "html_url": "https://github.com/sgl-project/sglang/actions/runs/53270479662",
+          "kind": "nightly_pr",
+          "failed_jobs": 1,
+          "excluded_jobs": 5,
+          "test_problems": 1
         }
       ],
-      "failed_jobs": 1,
-      "excluded_jobs": 5,
-      "test_problems": 0,
+      "failed_jobs": 2,
+      "excluded_jobs": 10,
+      "test_problems": 1,
       "infra_problems": 1
     }
   ],
@@ -122,19 +130,35 @@
       "failed_jobs": 1,
       "excluded_jobs": 5,
       "test_problems": 0
+    },
+    {
+      "id": 53270479662,
+      "workflow": "nightly-pr-test-npu.yml",
+      "event": "schedule",
+      "branch": "main",
+      "head_sha": "6226a1a5daf2edab2f2d220b956568ae2d411431",
+      "created_at": "2027-01-02T08:10:43Z",
+      "conclusion": "failure",
+      "status": "completed",
+      "run_attempt": 1,
+      "html_url": "https://github.com/sgl-project/sglang/actions/runs/53270479662",
+      "kind": "nightly_pr",
+      "failed_jobs": 1,
+      "excluded_jobs": 5,
+      "test_problems": 1
     }
   ],
   "problems": [
     {
       "id": "R1376c7c3",
-      "title": "GLM-5.3 W8A8 1P1D PCP GPQA accuracy job aborts before test completes",
+      "title": "test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py",
       "kind": "test",
       "status": "continuing",
-      "notes_status": "Continuing: failed on Dec 30 and Jan 2; no matching job ran on the intervening nights.",
+      "notes_status": null,
       "confidence": "MEDIUM",
-      "hypothesis": "The recurring abort on this PCP PD-separation deployment matches the memory-pressure report in #63213, where prior logs show a prefill process exiting with code -9 (SIGKILL) after NPUCachingAllocator warnings; today's job still aborts on container restarts even with the timeout widening from #63388 in the tested commit. That points to prefill HBM exhaustion under the PCP layout rather than a test assertion, though today's pod logs are not in the evidence pack.",
-      "disconfirming": "Today's failing container was sglang-decode-0 rather than the prefill-1 SIGKILL in #63213, and today's pod/previous-container logs and exit codes were unavailable, so OOM is not directly proven; the timeout-widening change #63388 is already present and did not prevent the restarts.",
-      "triage": "Retrieve the job's node_logs/metrics artifact and pod events to confirm exit code -9/OOMKilled and identify the first process killed. Measure per-rank HBM during PCP prefill and check whether open #63439 (interleaved CP prefill buffer sizing) applies; if logs show a runtime stack, scope a suspect from that.",
+      "hypothesis": "The failure is best explained by the recurring pod-kill/memory-pressure issue on this PCP accuracy deployment documented in https://github.com/sgl-project/sglang/issues/63213: the test aborts before completion because a sglang container restarts twice. The prior failure's logs in #63213 show the prefill process exited with code -9 (SIGKILL) after NPUCachingAllocator allocation warnings, pointing to prefill HBM exhaustion under the PCP layout rather than a test assertion.",
+      "disconfirming": "Today's failed container is sglang-decode-0, whereas #63213 reported a prefill-1 SIGKILL, and the current job's pod/previous-container logs and exit code are not available in the evidence pack; OOM on today's run is therefore not directly proven. The merged timeout-widening PR #63388 is already in today's checkout and did not prevent the restart, so connect/exec timeout is not the cause.",
+      "triage": "Retrieve the node_logs/metrics artifact for run 53163544834 and Kubernetes pod events for decode-0 and the prefill pods to confirm exit code -9/OOMKilled and identify the first process killed. Measure per-rank HBM during PCP prefill (mem-fraction-static, max-prefill-tokens, chunked-prefill-size, CP/HCCL and MoE buffers) as requested in #63213. If logs show a Python or NPU runtime stack, scope a suspect from that; otherwise treat the run as an OOM/pod failure and rerun with archived logs. Review open #63439 for interleaved-PCP MegaMoE prefill buffer sizing, noting it currently gates on prefill=fused_op and arch35 while this case uses prefill=alltoallv on a3.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -172,15 +196,58 @@
       ]
     },
     {
+      "id": "R63c7402f",
+      "title": "test_npu_qwen3_6_27b_w8a8_1p_in64k_out1k_50ms.py::test_npu_qwen3_6_27b_2p_in64k_out1k_50ms",
+      "kind": "test",
+      "status": "new",
+      "notes_status": null,
+      "confidence": null,
+      "hypothesis": null,
+      "disconfirming": null,
+      "triage": null,
+      "fix_note": null,
+      "workflows": [
+        "nightly-pr-test-npu.yml"
+      ],
+      "tests": [
+        {
+          "file": "test/registered/npu/performance/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_1p_in64k_out1k_50ms.py",
+          "function": "test_npu_qwen3_6_27b_2p_in64k_out1k_50ms",
+          "error": "AssertionError: 70.43 not less than or equal to 51.0"
+        }
+      ],
+      "jobs": [
+        {
+          "id": 164971555876,
+          "name": "pr-test-npu / extra-c-perf-test-2-npu-a3 / extra-c-perf-test-2-npu-a3 (0)",
+          "url": "https://github.com/sgl-project/sglang/actions/runs/53270479662/job/164971555876",
+          "hardware": "a3"
+        }
+      ],
+      "history": {
+        "last_pass_run": 53192740104,
+        "first_fail_run": 53270479662,
+        "occurrences": 1,
+        "compare_url": "https://github.com/sgl-project/sglang/compare/6e3d27b1ddb1dcc17c31452563088231b30d7a73...6226a1a5daf2edab2f2d220b956568ae2d411431",
+        "total_commits": 49
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/53270479662/job/164971555876",
+        "https://github.com/sgl-project/sglang/compare/6e3d27b1ddb1dcc17c31452563088231b30d7a73...6226a1a5daf2edab2f2d220b956568ae2d411431",
+        "https://github.com/sgl-project/sglang/blob/6226a1a5daf2edab2f2d220b956568ae2d411431/test/registered/npu/performance/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_1p_in64k_out1k_50ms.py",
+        "https://github.com/sgl-project/sglang/actions/runs/53192740104"
+      ]
+    },
+    {
       "id": "R78b74b3a",
-      "title": "Kimi-K3 W4A8 32P prefill performance test fails (128k input, 1-token output)",
+      "title": "test_npu_kimi_k3_w4a8_32p_mix_in128k_out1_prefill.py",
       "kind": "test",
       "status": "back",
-      "notes_status": "Back after passing on Dec 31 and Jan 1; the same generic failure appeared on Dec 29.",
+      "notes_status": null,
       "confidence": "LOW",
-      "hypothesis": "The job reports only the generic 'The test result was FAILED!' and the uploaded metrics/pod-log artifact is not publicly readable, so no single in-range PR can be verified as the cause; this recurrence is most consistent with an unconfirmed performance or environment failure. The thresholds are uneven: mean TTFT must be <= 20.4 s, while request_throughput >= 0.0686 req/s implies total latency <= about 14.6 s for a single request, so a run finishing between those limits fails only the throughput assertion.",
-      "disconfirming": "The exact failed metric or assertion is unknown; the same non-speculative prefill test passed on the two preceding nights, and the 71-commit range contains no change to the Kimi-K3/Ascend prefill path used here (the only NPU-specific source change modifies the DeepSeek-V4.1 attention backend).",
-      "triage": "Download the job's npu-metrics artifact or saved pod logs to recover the exact failed metric/assertion and compare TTFT and request_throughput with [passing run 52996685092](https://github.com/sgl-project/sglang/actions/runs/52996685092). If only request_throughput fails while TTFT is under 20.4 s, review the 0.07 req/s threshold for the single-request setup; if the pod log shows a server error or timeout, record node health and rerun on a clean 4-node A3 allocation.",
+      "hypothesis": "No single in-range PR can be verified as the cause: the job again reports only the generic 'The test result was FAILED!' and the uploaded metrics/pod-log artifact is not publicly readable, so this recurrence is most consistent with an unconfirmed performance or environment failure. The test thresholds are internally uneven: mean TTFT must be <= 20.4 s, while request_throughput must be >= 0.0686 req/s, which for a single request implies total latency <= ~14.6 s; a run finishing between those limits fails only the throughput assertion.",
+      "disconfirming": "The exact failed metric or assertion is unknown, the same non-speculative prefill test passed on the two preceding nights, and the 71-commit range contains no change to the Kimi-K3/Ascend prefill path used here; the only NPU-specific source change in the range modifies the DeepSeek-V4.1 attention backend, which this test does not exercise.",
+      "triage": "Download artifact 18435206025 (npu-metrics-kimi_k3_w4a8_32p_mix_in128k_out1_prefill-attempt-1) or the saved pod logs from the job to recover the exact failed metric/assertion and compare TTFT and request_throughput with passing run 52996685092. If only request_throughput fails while TTFT is under 20.4 s, review the 0.07 req/s threshold against the single-request setup. If the pod log shows a server error or timeout, record node health and rerun on a clean 4-node A3 allocation; bisect the 71-commit range only if the failure reproduces deterministically.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -217,14 +284,14 @@
     },
     {
       "id": "R885dfc45",
-      "title": "test_npu_moe_dense_tp_size.py::test_gsm8k GSM8K score 0.785 below 0.79 threshold",
+      "title": "test_npu_moe_dense_tp_size.py::test_gsm8k",
       "kind": "test",
       "status": "new",
-      "notes_status": "New today after five consecutive nightly passes.",
+      "notes_status": null,
       "confidence": "LOW",
-      "hypothesis": "No commit in the 71-commit range changes the code path exercised by this test (DeepSeek-Coder-V2-Lite with ascend attention, ascend_ops MoE dispatcher, EPLB, and moe-dense-tp-size=1); a score of 0.785 (157/200) is one GSM8K question below the 0.79 assertion, consistent with a borderline threshold or run-to-run variance rather than a verified regression.",
+      "hypothesis": "No commit in the 71-commit range between the last pass and first fail changes the code path exercised by this test (DeepSeek-Coder-V2-Lite with the ascend attention backend, ascend_ops MoE dispatcher, EPLB and moe-dense-tp-size=1). The result 0.785 (157/200) is one GSM8K question below the 0.79 assertion, consistent with a borderline accuracy threshold or run-to-run variance rather than a verified regression.",
       "disconfirming": "Five consecutive prior runs passed, so a low-frequency deterministic or environment-dependent regression cannot be ruled out from static inspection alone.",
-      "triage": "Rerun [the failing test/job](https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300) to check reproducibility and record the score. If it recurs, compare score distributions across runs and assess whether the 0.79 threshold and 200-question sample give enough tolerance; check open #59367 for related GSM8K tolerance handling, though it does not modify this test.",
+      "triage": "Rerun the failing test/job to check reproducibility and record the score. If it recurs, compare score distributions across runs and inspect whether the 0.79 threshold/sample size (200, 5-shot, greedy) gives enough tolerance; evaluate whether EPLB rebalancing or EP all-to-all reduction order changes a few completions. If the failure becomes persistent, capture server logs and compare against the last-passing commit to isolate environment or dependency differences.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -261,14 +328,14 @@
     },
     {
       "id": "Rdb96b59f",
-      "title": "multimodal-gen-test-4-npu-a3 job fails in custom container/dependency setup before tests",
+      "title": "multimodal-gen-test-4-npu-a3 — ##[error]Executing the custom container implementation failed. Please contact yo",
       "kind": "infra",
       "status": "new",
-      "notes_status": "New today in nightly-pr-test-npu.yml; no test function ran.",
+      "notes_status": null,
       "confidence": "LOW",
-      "hypothesis": "The job failed in the Install dependencies step before any test ran, when `pip install triton-ascend==3.6.0.post3` could not resolve its `triton==3.6.0` dependency alongside the runner's custom container error; this points to a self-hosted runner/container or transient package-index issue rather than a test or code regression.",
-      "disconfirming": "No last-passing run is recorded, so the timeline cannot isolate a triggering change; the triton-ascend pin is unchanged since #59076 and a compatible triton==3.6.0 cp312 aarch64 wheel is available on PyPI.",
-      "triage": "Rerun [the job](https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048) and, if the failure repeats, check the self-hosted runner/container health and the pip index configuration used for `triton==3.6.0` resolution on that runner. No test-level failure exists to investigate because all test steps were skipped.",
+      "hypothesis": "The job failed during the Install dependencies step before any test ran, when `pip install triton-ascend==3.6.0.post3` could not resolve its `triton==3.6.0` dependency, alongside the runner annotation about the custom container implementation failing. This points to a self-hosted runner/container or transient package-index issue rather than a test or code regression.",
+      "disconfirming": "No last-passing run was recorded, so the timeline cannot isolate a triggering change; the triton-ascend pin has been unchanged since PR #59076 and a compatible `triton==3.6.0` cp312 aarch64 wheel is available on PyPI.",
+      "triage": "Rerun the job and, if the failure repeats, check the self-hosted runner/container health and the pip index configuration used for `triton==3.6.0` resolution on that runner. No test-level failure exists to investigate because Run test was skipped.",
       "fix_note": null,
       "workflows": [
         "nightly-pr-test-npu.yml"
