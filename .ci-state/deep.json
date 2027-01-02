@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2027-01-01T22:12:51Z",
+  "updated_at": "2027-01-02T01:16:11Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -777,6 +777,33 @@
           "error": null,
           "completed_at": "2027-01-01T22:12:51Z",
           "run_id": "53206640302"
+        },
+        "R78b74b3a": {
+          "signature": "b8da4e4523b7d1e9be4641f0f20d848cc8c0ae8c3afacb23593b5eec5901424c",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R78b74b3a",
+              "triage": "Download artifact 18435206025 (npu-metrics-kimi_k3_w4a8_32p_mix_in128k_out1_prefill-attempt-1) or the saved pod logs from the job to recover the exact failed metric/assertion and compare TTFT and request_throughput with passing run 52996685092. If only request_throughput fails while TTFT is under 20.4 s, review the 0.07 req/s threshold against the single-request setup. If the pod log shows a server error or timeout, record node health and rerun on a clean 4-node A3 allocation; bisect the 71-commit range only if the failure reproduces deterministically.",
+              "notes": "Checked the 71-commit range. Ruled out as unused or off this path: speculative max_running_requests/graph-buffer changes, CUDA-graph warmup change, standard MoE dispatcher shared-slot mapping (test uses DeepEP), DeepEP normal-mode change (guarded off on NPU), HiCache/hisparse/LoRA, and AMD/NVIDIA/diffusion-only changes. The only NPU-specific source commit modifies ascend_dsv4_backend.py for DeepSeek-V4.1. History shows the same generic error with passes in between, supporting a performance/environment-sensitive failure rather than a single deterministic in-range regression. The sibling decode-prefix job was still in progress at check time.",
+              "hypothesis": {
+                "confidence": "LOW",
+                "text": "No single in-range PR can be verified as the cause: the job again reports only the generic 'The test result was FAILED!' and the uploaded metrics/pod-log artifact is not publicly readable, so this recurrence is most consistent with an unconfirmed performance or environment failure. The test thresholds are internally uneven: mean TTFT must be <= 20.4 s, while request_throughput must be >= 0.0686 req/s, which for a single request implies total latency <= ~14.6 s; a run finishing between those limits fails only the throughput assertion.",
+                "disconfirming": "The exact failed metric or assertion is unknown, the same non-speculative prefill test passed on the two preceding nights, and the 71-commit range contains no change to the Kimi-K3/Ascend prefill path used here; the only NPU-specific source change in the range modifies the DeepSeek-V4.1 attention backend, which this test does not exercise."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164809860473",
+                "https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a",
+                "https://github.com/sgl-project/sglang/blob/fdcc10c123002d529252840d190e0f2f3b0f255a/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1_prefill.py",
+                "https://github.com/sgl-project/sglang/blob/fdcc10c123002d529252840d190e0f2f3b0f255a/python/sglang/test/ascend/e2e/test_npu_performance_utils.py",
+                "https://github.com/sgl-project/sglang/actions/runs/52996685092"
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2027-01-02T01:16:11Z",
+          "run_id": "53226885656"
         }
       }
     }
