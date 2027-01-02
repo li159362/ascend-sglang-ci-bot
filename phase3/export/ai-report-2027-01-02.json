@@ -1,31 +1,30 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2027-01-02",
-  "generated_at": "2027-01-01T22:15:25Z",
+  "generated_at": "2027-01-02T01:03:21Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 6,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/6",
     "state": "open",
-    "updated_at": "2027-01-01T22:15:24Z"
+    "updated_at": "2027-01-02T01:03:20Z"
   },
-  "status": "YELLOW",
+  "status": "RED",
   "tldr": [
-    "Two nightly failures (GLM-5.3 W8A8 PCP GPQA continuing and MoE dense TP GSM8K accuracy below threshold) plus one PR-test job that failed during custom container startup before running any test.",
-    "GLM-5.3 W8A8 PCP GPQA has failed twice since Dec 30 after passing Dec 28.",
-    "MoE dense TP GSM8K scored 0.785 against a 0.79 threshold after five consecutive passes.",
-    "The 4-NPU multimodal-gen PR job failed with a generic custom-container error and no test result."
+    "A new gsm8k accuracy assertion failed just below threshold, and a new PR-workflow job failed during custom container startup.",
+    "The multi-node glm 5.3 accuracy job failed again after continuing issues.",
+    "The kimi k3 performance test failed again after two recorded passes."
   ],
   "ask": [
-    "Retrieve archived pod and metrics logs for the [GLM-5.3 PCP GPQA job](https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164736532929) to identify whether it timed out during server startup, crashed, or missed an accuracy assertion.",
-    "Rerun the [MoE dense TP GSM8K test](https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300) to check whether 0.785 reproduces and capture per-question results.",
-    "Check the self-hosted runner and container startup logs for the [4-NPU multimodal-gen job](https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048)."
+    "Inspect the new gsm8k accuracy failure and rerun to separate variance from regression: https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164629355300",
+    "Check the multimodal-gen container startup failure on the self-hosted A3 runner: https://github.com/sgl-project/sglang/actions/runs/53192740104/job/164723976048",
+    "Open the glm 5.3 and kimi k3 job logs to capture the actual first errors: https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164736532929 and https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164809860473"
   ],
   "summary": {
-    "problems": 3,
-    "covered": 3,
-    "test_problems": 2,
-    "failed_jobs": 3,
+    "problems": 4,
+    "covered": 4,
+    "test_problems": 3,
+    "failed_jobs": 4,
     "target_run": 53192740104,
     "workflow": "nightly-test-npu.yml, nightly-pr-test-npu.yml",
     "workflows": 2,
@@ -50,14 +49,14 @@
           "run_attempt": 1,
           "html_url": "https://github.com/sgl-project/sglang/actions/runs/53163544834",
           "kind": "nightly",
-          "failed_jobs": 2,
+          "failed_jobs": 3,
           "excluded_jobs": 0,
-          "test_problems": 2
+          "test_problems": 3
         }
       ],
-      "failed_jobs": 2,
+      "failed_jobs": 3,
       "excluded_jobs": 0,
-      "test_problems": 2,
+      "test_problems": 3,
       "infra_problems": 0
     },
     {
@@ -102,9 +101,9 @@
       "run_attempt": 1,
       "html_url": "https://github.com/sgl-project/sglang/actions/runs/53163544834",
       "kind": "nightly",
-      "failed_jobs": 2,
+      "failed_jobs": 3,
       "excluded_jobs": 0,
-      "test_problems": 2
+      "test_problems": 3
     },
     {
       "id": 53192740104,
@@ -126,14 +125,14 @@
   "problems": [
     {
       "id": "R1376c7c3",
-      "title": "GLM-5.3 W8A8 PCP GPQA multi-node accuracy job fails with wrapped script error",
+      "title": "Multi-node glm 5.3 accuracy script fails before a test function is parsed",
       "kind": "test",
       "status": "continuing",
-      "notes_status": "Continuing: failed in 2 runs since Dec 30; last passed Dec 28.",
+      "notes_status": "Continuing; failures recorded in 2 runs, with unknown runs between them.",
       "confidence": "LOW",
-      "hypothesis": "The job only reports `script/test failed (exit code 1); no test function parsed`, so the failing stage is hidden and no change in the 244-commit range can be tied to the NPU GLM-5.3 path; this could be a server-startup timeout, crash, or accuracy assertion failure.",
-      "disconfirming": "No job or pod log is available in the context to distinguish startup timeout from an accuracy miss, and the range contains mostly GPU/AMD/diffusion changes plus generic refactors that do not obviously touch this test path.",
-      "triage": "Retrieve archived pod and metrics logs for job 164736532929 to identify whether the failure was startup/port-readiness timeout, crash, or an accuracy assertion; if it reproduces, rerun at commit 3790cd2c35 and compare with the passing run 52134850847.",
+      "hypothesis": "The script/test step exited with code 1 and no test function was parsed, so the failure occurred before or outside a parsable test function. The job log is not quoted, so the underlying cause is not established.",
+      "disconfirming": "The recorded history includes unknown runs and a pass before the failures, so this may be intermittent or environment-dependent rather than a consistent code regression.",
+      "triage": "Open the job log to find the first error before pytest parsing, compare the test and launch script against the last passing run, and check whether both failing runs share the same startup error.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -165,7 +164,6 @@
         "https://github.com/sgl-project/sglang/compare/699b344fc796b024ac3a96d2e6a167d23645d96d...3790cd2c354c7076b1607ba96a41ac9dc57f7c99",
         "https://github.com/sgl-project/sglang/blob/3790cd2c354c7076b1607ba96a41ac9dc57f7c99/test/registered/npu/accuracy/glm5_3/test_npu_glm_5_3_w8a8_1p1d_32p_pcp_gpqa.py",
         "https://github.com/sgl-project/sglang/actions/runs/52134850847",
-        "https://github.com/sgl-project/sglang/actions/runs/52560165198",
         "https://github.com/sgl-project/sglang/actions/runs/52560165198/job/162813294073",
         "https://github.com/sgl-project/sglang/issues/63213",
         "https://github.com/sgl-project/sglang/pull/63388",
@@ -173,15 +171,58 @@
       ]
     },
     {
+      "id": "R78b74b3a",
+      "title": "Multi-node kimi k3 w4a8 performance test reports FAILED",
+      "kind": "test",
+      "status": "back",
+      "notes_status": "Back after two passes; first failure in this run after 71 commits.",
+      "confidence": "LOW",
+      "hypothesis": "The performance test reported FAILED after passing the previous two recorded runs. The specific metric, threshold, or error line is not quoted, so the cause cannot be identified from the supplied evidence.",
+      "disconfirming": "An earlier recorded failure followed by passes suggests the test may be sensitive to run conditions rather than a deterministic regression in the commit range.",
+      "triage": "Open the job log to capture the exact failed metric or assertion, compare it with the last passing run, and if deterministic bisect the 71-commit range.",
+      "fix_note": null,
+      "workflows": [
+        "nightly-test-npu.yml"
+      ],
+      "tests": [
+        {
+          "file": "test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1_prefill.py",
+          "function": null,
+          "error": "script/test failed: The test result was FAILED!"
+        }
+      ],
+      "jobs": [
+        {
+          "id": 164809860473,
+          "name": "multi-node-mix-poc (kimi_k3_w4a8_32p_mix_in128k_out1_prefill, 4, test/registered/npu/performance/... / kimi_k3_w4a8_32p_mix_in128k_out1_prefill",
+          "url": "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164809860473",
+          "hardware": "a3"
+        }
+      ],
+      "history": {
+        "last_pass_run": 52996685092,
+        "first_fail_run": 53163544834,
+        "occurrences": 1,
+        "compare_url": "https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a",
+        "total_commits": 71
+      },
+      "evidence": [
+        "https://github.com/sgl-project/sglang/actions/runs/53163544834/job/164809860473",
+        "https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a",
+        "https://github.com/sgl-project/sglang/blob/fdcc10c123002d529252840d190e0f2f3b0f255a/test/registered/npu/performance/kimi_k3/test_npu_kimi_k3_w4a8_32p_mix_in128k_out1_prefill.py",
+        "https://github.com/sgl-project/sglang/actions/runs/52996685092"
+      ]
+    },
+    {
       "id": "R885dfc45",
-      "title": "MoE dense TP size GSM8K accuracy 0.785 below 0.79 threshold",
+      "title": "gsm8k accuracy in moe dense TP size test falls slightly below threshold",
       "kind": "test",
       "status": "new",
-      "notes_status": "First seen today after 5 consecutive nightly passes.",
+      "notes_status": "New; first recorded failure after five passes.",
       "confidence": "LOW",
-      "hypothesis": "The score 0.785 (157/200) is one GSM8K question below the 0.79 assertion, and none of the 71 commits in the range changes the NPU attention, MoE dispatcher, or EPLB path this test exercises, so this looks consistent with borderline accuracy variance or an environment shift rather than a verified regression.",
-      "disconfirming": "Five prior runs passed, so a low-frequency deterministic or environment-dependent regression cannot be ruled out without a rerun and per-question results.",
-      "triage": "Rerun the test at commit fdcc10c123 at least twice to check whether 0.785 reproduces; if it does, capture per-question GSM8K outputs and server logs and compare against the last-passing commit 8a5cc3c8d9.",
+      "hypothesis": "The test measured gsm8k accuracy 0.785 against a 0.79 threshold after five recorded passes. The narrow miss could be run-to-run variance or a regression in the 71-commit range, but no specific change is identified.",
+      "disconfirming": "Five consecutive passes before this failure and the small 0.005 gap below threshold leave run variance or threshold sensitivity as plausible alternatives to a code regression.",
+      "triage": "Inspect the full job log for accuracy details, suggest a rerun to check reproducibility, and if it repeats review commits in the range touching model or parallel-strategy behavior.",
       "fix_note": null,
       "workflows": [
         "nightly-test-npu.yml"
@@ -213,20 +254,19 @@
         "https://github.com/sgl-project/sglang/compare/8a5cc3c8d9e00dbf653618e098e959392230947d...fdcc10c123002d529252840d190e0f2f3b0f255a",
         "https://github.com/sgl-project/sglang/blob/fdcc10c123002d529252840d190e0f2f3b0f255a/test/registered/npu/basic_function/parallel_strategy/expert_parallelism/test_npu_moe_dense_tp_size.py",
         "https://github.com/sgl-project/sglang/actions/runs/52996685092",
-        "https://github.com/sgl-project/sglang/actions/runs/53163544834",
         "https://github.com/sgl-project/sglang/pull/59367"
       ]
     },
     {
       "id": "Rdb96b59f",
-      "title": "4-NPU multimodal-gen PR job fails when starting custom container before any test runs",
+      "title": "Multimodal-gen PR test job fails during custom container startup",
       "kind": "infra",
       "status": "new",
-      "notes_status": "First seen today; no test executed.",
-      "confidence": "LOW",
-      "hypothesis": "No test ran: the job failed in the custom-container startup step with the runner's generic `Executing the custom container implementation failed` error, pointing to a self-hosted runner or container launch problem rather than a test assertion.",
-      "disconfirming": "No runner or container logs are included to distinguish an image pull/start failure from runner capacity or host health, so the underlying cause remains unknown.",
-      "triage": "Inspect the self-hosted runner and container startup logs for job 164723976048 and retry once the container environment is confirmed healthy on an A3 runner.",
+      "notes_status": "New; one container startup failure in the PR workflow.",
+      "confidence": "HIGH",
+      "hypothesis": "The job failed before any test ran because the self-hosted runner reported that executing the custom container implementation failed. This points to runner or container infrastructure rather than repository test code.",
+      "disconfirming": "Only one occurrence is recorded, and no runner-side log is quoted to distinguish image pull failure, container runtime failure, or host resource issues.",
+      "triage": "Inspect the self-hosted A3 runner and container runtime logs for this job, verify image availability and host resources, and rerun the job once the runner issue is addressed.",
       "fix_note": null,
       "workflows": [
         "nightly-pr-test-npu.yml"
