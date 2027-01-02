@@ -1,6 +1,6 @@
 {
   "schema_version": "automation-state-v1",
-  "updated_at": "2027-01-02T01:01:52Z",
+  "updated_at": "2027-01-02T02:01:57Z",
   "days": {
     "2026-12-30": {
       "last_checked_at": "2026-12-30T15:00:57Z",
@@ -206,12 +206,12 @@
       "publish_stage": "fast"
     },
     "2027-01-02": {
-      "last_checked_at": "2027-01-02T01:00:54Z",
-      "last_checked_signature": "91debe3da70b053e188164356ae8298ef0c9de9fb02ef4ec2cc7245ba04b40ff",
-      "last_published_at": "2027-01-02T01:01:52Z",
-      "last_published_signature": "91debe3da70b053e188164356ae8298ef0c9de9fb02ef4ec2cc7245ba04b40ff",
-      "last_evidence_at": "2027-01-02T01:01:52Z",
-      "last_evidence_signature": "91debe3da70b053e188164356ae8298ef0c9de9fb02ef4ec2cc7245ba04b40ff",
+      "last_checked_at": "2027-01-02T02:01:14Z",
+      "last_checked_signature": "c453caf684da68f5d783d23ad860f73d32efee976bacfbb86bf61ae88786e6b9",
+      "last_published_at": "2027-01-02T02:01:57Z",
+      "last_published_signature": "c453caf684da68f5d783d23ad860f73d32efee976bacfbb86bf61ae88786e6b9",
+      "last_evidence_at": "2027-01-02T02:01:57Z",
+      "last_evidence_signature": "c453caf684da68f5d783d23ad860f73d32efee976bacfbb86bf61ae88786e6b9",
       "problem_signatures": {
         "R1376c7c3": "9af0c99629d63b0be45db92835dc0da5a87875d0bff137fa9d8b452a0f668540",
         "R78b74b3a": "b8da4e4523b7d1e9be4641f0f20d848cc8c0ae8c3afacb23593b5eec5901424c",
@@ -230,8 +230,8 @@
         {
           "id": 53163544834,
           "workflow": "nightly-test-npu.yml",
-          "status": "in_progress",
-          "conclusion": null,
+          "status": "completed",
+          "conclusion": "failure",
           "head_sha": "fdcc10c123002d529252840d190e0f2f3b0f255a",
           "html_url": "https://github.com/sgl-project/sglang/actions/runs/53163544834"
         }
@@ -242,10 +242,8 @@
         "R885dfc45",
         "Rdb96b59f"
       ],
-      "partial": true,
-      "in_progress_runs": [
-        53163544834
-      ],
+      "partial": false,
+      "in_progress_runs": [],
       "pending": null,
       "evidence_meta": {
         "stage": "merged",
@@ -254,12 +252,14 @@
         "fallback": false,
         "deep_candidates_used": [
           "R1376c7c3",
+          "R78b74b3a",
           "R885dfc45",
           "Rdb96b59f"
         ]
       },
       "deep_candidates_used": [
         "R1376c7c3",
+        "R78b74b3a",
         "R885dfc45",
         "Rdb96b59f"
       ],
