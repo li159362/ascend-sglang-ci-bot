@@ -1,6 +1,6 @@
 {
   "schema_version": "deep-state-v1",
-  "updated_at": "2027-01-02T01:16:11Z",
+  "updated_at": "2027-01-02T09:17:32Z",
   "days": {
     "2026-12-30": {
       "problems": {
@@ -804,6 +804,48 @@
           "error": null,
           "completed_at": "2027-01-02T01:16:11Z",
           "run_id": "53226885656"
+        },
+        "R63c7402f": {
+          "signature": "c532bb157a2396ddb1a7dcc247327a635a52486452b971185cf135fcddba5cf3",
+          "status": "done",
+          "candidates": [
+            {
+              "schema_version": "deep-candidate-v1",
+              "problem_id": "R63c7402f",
+              "triage": "Check the failing job log for the 'Draft model has no quantization config ... not inheriting' message and confirm the draft MTP loads unquantized. Test the same command with --speculative-draft-model-quantization modelslim, or narrow/revert df050a1f84 so ModelSlim quant_model_description entries are consulted for draft MTP layers before clearing inherited quantization, then rerun this job and compare TPOT and speculative acceptance length.",
+              "notes": "Checked all 49 commits in the passing-to-failing range. Most touch AMD/NVIDIA/diffusion/CI/storage paths not used by this NPU test; the test file and performance utilities are unchanged. Memory-budget, radix-cache, benchmark, and FLA-index changes are gated to other paths or would not explain a large decode TPOT regression.",
+              "hypothesis": {
+                "confidence": "HIGH",
+                "text": "https://github.com/sgl-project/sglang/pull/28196 (commit df050a1f84) clears the inherited modelslim quantization on the Qwen3.6-27B-w8a8 MTP draft: the draft ModelConfig sees no quant config because modelslim description lookup is skipped for drafts, while the checkpoint's mtp.* tensors are actually W8A8_DYNAMIC, so the draft loads in BF16 and decode TPOT rises to 70.43 ms versus the 51.0 ms limit.",
+                "disconfirming": "No server or benchmark log from the failed job confirms the draft path or startup warning; the observed 40% TPOT increase is larger than a single 1-layer MTP head in BF16 would suggest, so environmental variance or another runtime factor cannot be fully excluded."
+              },
+              "evidence": [
+                "https://github.com/sgl-project/sglang/actions/runs/53270479662/job/164971555876",
+                "https://github.com/sgl-project/sglang/compare/6e3d27b1ddb1dcc17c31452563088231b30d7a73...6226a1a5daf2edab2f2d220b956568ae2d411431",
+                "https://github.com/sgl-project/sglang/blob/6226a1a5daf2edab2f2d220b956568ae2d411431/test/registered/npu/performance/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_1p_in64k_out1k_50ms.py",
+                "https://github.com/sgl-project/sglang/pull/28196",
+                "https://github.com/sgl-project/sglang/commit/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+                "https://github.com/sgl-project/sglang/blob/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb/python/sglang/srt/configs/model_config.py",
+                "https://github.com/sgl-project/sglang/blob/6226a1a5daf2edab2f2d220b956568ae2d411431/python/sglang/srt/models/qwen3_5_mtp.py",
+                "https://github.com/sgl-project/sglang/actions/runs/53192740104"
+              ],
+              "suspects": [
+                {
+                  "repo": "sgl-project/sglang",
+                  "pr": 28196,
+                  "sha": "df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+                  "confidence": "HIGH",
+                  "evidence": "This test runs Qwen3.6-27B-w8a8 with --quantization modelslim and --speculative-algorithm NEXTN. The checkpoint's quant_model_description.json marks 21 mtp.* tensors W8A8_DYNAMIC; before this commit the draft inherited modelslim and _mtp_quant_config kept quantization, while the new branch clears quantization because _find_quant_modelslim_config returns None for drafts, loading the MTP draft in BF16.",
+                  "last_pass_sha": "6e3d27b1ddb1dcc17c31452563088231b30d7a73",
+                  "first_fail_sha": "6226a1a5daf2edab2f2d220b956568ae2d411431",
+                  "related_prs": []
+                }
+              ]
+            }
+          ],
+          "error": null,
+          "completed_at": "2027-01-02T09:17:32Z",
+          "run_id": "53275902538"
         }
       }
     }
