@@ -1,22 +1,28 @@
 {
   "schema_version": "ai-report-v1",
   "date": "2027-01-02",
-  "generated_at": "2027-01-02T09:03:24Z",
+  "generated_at": "2027-01-02T09:20:53Z",
   "model": "火山AI网关/dashscope/deepseek-v4.1-flash",
   "issue": {
     "number": 6,
     "url": "https://github.com/li159362/ascend-sglang-ci-bot/issues/6",
     "state": "open",
-    "updated_at": "2027-01-02T09:03:23Z"
+    "updated_at": "2027-01-02T09:20:53Z"
   },
   "status": "RED",
   "tldr": [
-    "Facts only: 5 failure problem(s) recorded; AI notes unavailable (evidence notes failed validation: priority words in notes: issue)."
+    "First dry-run: 4 NPU failures in run 52134850847 at commit 699b344fc7, all previously passing (last pass 51972598113).",
+    "All 4 failures are on hardware a3 and first appeared in the same run.",
+    "Three of four are accuracy/performance regressions; one (kimi_k3 gpqa) reports only a generic test failure with no assertion."
   ],
-  "ask": [],
+  "ask": [
+    "Inspect the failing job logs to get the real assertion/stack for the kimi_k3 gpqa failure.",
+    "Bisect the 101-commit range between 5e7e60ed1a and 699b344fc7 for each regression.",
+    "Confirm the deepseek_v4_pro gpqa 0.0 score is an eval/model-load issue, not a code regression."
+  ],
   "summary": {
     "problems": 5,
-    "covered": 4,
+    "covered": 5,
     "test_problems": 4,
     "failed_jobs": 5,
     "target_run": 53163544834,
@@ -201,10 +207,10 @@
       "kind": "test",
       "status": "new",
       "notes_status": null,
-      "confidence": null,
-      "hypothesis": null,
-      "disconfirming": null,
-      "triage": null,
+      "confidence": "HIGH",
+      "hypothesis": "https://github.com/sgl-project/sglang/pull/28196 (commit df050a1f84) clears the inherited modelslim quantization on the Qwen3.6-27B-w8a8 MTP draft: the draft ModelConfig sees no quant config because modelslim description lookup is skipped for drafts, while the checkpoint's mtp.* tensors are actually W8A8_DYNAMIC, so the draft loads in BF16 and decode TPOT rises to 70.43 ms versus the 51.0 ms limit.",
+      "disconfirming": "No server or benchmark log from the failed job confirms the draft path or startup warning; the observed 40% TPOT increase is larger than a single 1-layer MTP head in BF16 would suggest, so environmental variance or another runtime factor cannot be fully excluded.",
+      "triage": "Check the failing job log for the 'Draft model has no quantization config ... not inheriting' message and confirm the draft MTP loads unquantized. Test the same command with --speculative-draft-model-quantization modelslim, or narrow/revert df050a1f84 so ModelSlim quant_model_description entries are consulted for draft MTP layers before clearing inherited quantization, then rerun this job and compare TPOT and speculative acceptance length.",
       "fix_note": null,
       "workflows": [
         "nightly-pr-test-npu.yml"
@@ -235,6 +241,10 @@
         "https://github.com/sgl-project/sglang/actions/runs/53270479662/job/164971555876",
         "https://github.com/sgl-project/sglang/compare/6e3d27b1ddb1dcc17c31452563088231b30d7a73...6226a1a5daf2edab2f2d220b956568ae2d411431",
         "https://github.com/sgl-project/sglang/blob/6226a1a5daf2edab2f2d220b956568ae2d411431/test/registered/npu/performance/qwen3_6_27b/test_npu_qwen3_6_27b_w8a8_1p_in64k_out1k_50ms.py",
+        "https://github.com/sgl-project/sglang/pull/28196",
+        "https://github.com/sgl-project/sglang/commit/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+        "https://github.com/sgl-project/sglang/blob/df050a1f84b4ac5851c84de5fa1a6f22755ff9eb/python/sglang/srt/configs/model_config.py",
+        "https://github.com/sgl-project/sglang/blob/6226a1a5daf2edab2f2d220b956568ae2d411431/python/sglang/srt/models/qwen3_5_mtp.py",
         "https://github.com/sgl-project/sglang/actions/runs/53192740104"
       ]
     },
@@ -369,10 +379,40 @@
       ]
     }
   ],
-  "prs": [],
+  "prs": [
+    {
+      "problem_id": "R63c7402f",
+      "kind": "cause",
+      "repo": "sgl-project/sglang",
+      "number": 28196,
+      "url": "https://github.com/sgl-project/sglang/pull/28196",
+      "title": "[Fix] spec: Don't inherit target quantization for an unquantized EAGLE3/MTP draft",
+      "author": "Sunt-ing",
+      "state": "merged",
+      "confidence": "HIGH",
+      "evidence": "This test runs Qwen3.6-27B-w8a8 with --quantization modelslim and --speculative-algorithm NEXTN. The checkpoint's quant_model_description.json marks 21 mtp.* tensors W8A8_DYNAMIC; before this commit the draft inherited modelslim and _mtp_quant_config kept quantization, while the new branch clears quantization because _find_quant_modelslim_config returns None for drafts, loading the MTP draft in BF16.",
+      "workflow": "nightly-pr-test-npu.yml",
+      "workflows": [
+        "nightly-pr-test-npu.yml"
+      ],
+      "merged_at": "2027-01-02T01:13:38Z"
+    }
+  ],
   "board": {
     "window": "report 2027-01-02",
-    "authors": []
+    "authors": [
+      {
+        "author": "Sunt-ing",
+        "causes": [
+          {
+            "number": 28196,
+            "title": "[Fix] spec: Don't inherit target quantization for an unquantized EAGLE3/MTP draft",
+            "url": "https://github.com/sgl-project/sglang/pull/28196"
+          }
+        ],
+        "fixes": []
+      }
+    ]
   },
   "issue_comments": [],
   "issue_comments_meta": {
@@ -387,8 +427,25 @@
     "errors": [],
     "warnings": [],
     "downgraded": [],
-    "dropped": [],
-    "timeline": [],
+    "dropped": [
+      "unknown problem key R26166e8d",
+      "unknown problem key R6b87cc72",
+      "unknown problem key R9bfccee5",
+      "unknown problem key Rcd40d610"
+    ],
+    "timeline": [
+      {
+        "problem_id": "R63c7402f",
+        "pr": 28196,
+        "sha": "df050a1f84b4ac5851c84de5fa1a6f22755ff9eb",
+        "status": "accepted",
+        "basis": "ancestor",
+        "reason": "commit df050a1f84 is an ancestor of first-fail commit 6226a1a5da and was not present at last-pass commit 6e3d27b1dd",
+        "merged_at": "2027-01-02T01:13:38Z",
+        "first_fail_sha": "6226a1a5daf2edab2f2d220b956568ae2d411431",
+        "last_pass_sha": "6e3d27b1ddb1dcc17c31452563088231b30d7a73"
+      }
+    ],
     "later_candidates": []
   },
   "generated_by": "npu-ci-bot phase3 (read-only facts; OpenCode notes; code validation)"
